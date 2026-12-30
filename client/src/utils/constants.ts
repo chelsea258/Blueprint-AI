@@ -1,0 +1,45 @@
+export const WORKFLOW_STAGES = [
+  { key: 'CREATE_PROJECT', label: 'Create Project' },
+  { key: 'REQUIREMENT_DISCOVERY', label: 'Requirements' },
+  { key: 'PROJECT_UNDERSTANDING', label: 'Understanding' },
+  { key: 'ARCHITECTURE_SESSION', label: 'Architecture' },
+  { key: 'BLUEPRINT_GENERATION', label: 'Generation' },
+  { key: 'REVIEW', label: 'Review' },
+  { key: 'APPROVAL', label: 'Approval' },
+  { key: 'DEVELOPER_PACKAGE', label: 'Dev Package' },
+  { key: 'EXPORT', label: 'Export' },
+  { key: 'COMPLETION', label: 'Complete' },
+] as const;
+
+export const DOMAINS = [
+  'All',
+  'SaaS',
+  'Education',
+  'Fintech',
+  'Healthcare',
+  'E-Commerce',
+  'Developer Tools',
+  'AI Platform',
+  'Logistics',
+  'Social',
+] as const;
+
+export const SECTION_TITLES = [
+  'Executive Summary',
+  'Problem Statement',
+  'Goals',
+  'Functional Requirements',
+  'Non Functional Requirements',
+  'User Roles',
+  'User Stories',
+  'System Architecture',
+  'Database Design',
+  'API Design',
+  'Security',
+  'Performance',
+  'Infrastructure',
+  'Deployment',
+  'Testing',
+  'Maintenance',
+  'Future Improvements',
+];

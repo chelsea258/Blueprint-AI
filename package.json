@@ -1,0 +1,25 @@
+{
+  "name": "blueprint-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blueprint AI — From Idea to Production. AI-powered Software Solution Architect SaaS platform.",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix backend run build && npm --prefix client run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:client": "npm --prefix client run build",
+    "test": "npm --prefix backend run test && npm --prefix client run test",
+    "test:backend": "npm --prefix backend run test",
+    "test:client": "npm --prefix client run test",
+    "test:e2e": "npx playwright test -c e2e/playwright.config.ts",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:migrate": "npm --prefix backend run prisma:migrate",
+    "prisma:seed": "npm --prefix backend run prisma:seed",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix client run typecheck"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

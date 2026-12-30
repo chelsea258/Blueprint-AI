@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #FAFAFA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F3F4F6;
+  --border-color: #E5E7EB;
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --primary-soft: #EEF2FF;
+}
+
+.dark {
+  --bg-canvas: #0B0D12;
+  --bg-surface: #12151C;
+  --bg-subtle: #1A1F2A;
+  --border-color: #262C38;
+  --text-primary: #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --primary-soft: rgba(99, 102, 241, 0.16);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background-color: rgba(99, 102, 241, 0.2);
+}
+
+/* Refined scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(107, 114, 128, 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(107, 114, 128, 0.45);
+}
+
+/* Clean Markdown Typography */
+.bp-prose {
+  color: var(--text-primary);
+  line-height: 1.7;
+  font-size: 0.94rem;
+}
+.bp-prose h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+}
+.bp-prose h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  margin-top: 1.35rem;
+  margin-bottom: 0.6rem;
+}
+.bp-prose h3 {
+  font-size: 1.04rem;
+  font-weight: 600;
+  margin-top: 1.1rem;
+  margin-bottom: 0.4rem;
+}
+.bp-prose p {
+  margin-bottom: 0.8rem;
+  color: var(--text-primary);
+}
+.bp-prose ul,
+.bp-prose ol {
+  margin-bottom: 0.85rem;
+  padding-left: 1.35rem;
+}
+.bp-prose ul {
+  list-style-type: disc;
+}
+.bp-prose ol {
+  list-style-type: decimal;
+}
+.bp-prose li {
+  margin-bottom: 0.3rem;
+}
+.bp-prose blockquote {
+  border-left: 3px solid #6366F1;
+  background: var(--primary-soft);
+  padding: 0.7rem 1rem;
+  border-radius: 0 10px 10px 0;
+  margin: 0.9rem 0;
+  color: var(--text-primary);
+}
+.bp-prose code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.84em;
+  background: var(--bg-subtle);
+  padding: 0.15rem 0.38rem;
+  border-radius: 6px;
+}
+.bp-prose pre {
+  background: #0F172A;
+  color: #E2E8F0;
+  padding: 1rem;
+  border-radius: 12px;
+  overflow-x: auto;
+  margin: 0.9rem 0;
+}
+.bp-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.bp-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.86rem;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.bp-prose th {
+  text-align: left;
+  font-weight: 600;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-color);
+}
+.bp-prose td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+.bp-prose tr:last-child td {
+  border-bottom: none;
+}
+.bp-prose hr {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 1.25rem 0;
+}
+
+@layer utilities {
+  .card-surface {
+    @apply bg-surface border border-border rounded-xl shadow-soft;
+  }
+}
