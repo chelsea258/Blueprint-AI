@@ -1,3 +1,4 @@
+import { isProd } from './config.js';
 import { logger } from './logger.js';
 
 export interface EmailPayload {
@@ -15,7 +16,7 @@ export async function sendEmail(payload: EmailPayload): Promise<{ delivered: boo
   logger.info('Email queued for delivery', {
     to: payload.to,
     subject: payload.subject,
-    preview: payload.text.slice(0, 120),
+    preview: isProd ? undefined : payload.text.slice(0, 120),
   });
   return { delivered: true };
 }

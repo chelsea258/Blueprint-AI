@@ -76,7 +76,7 @@ export function SettingsPage() {
   const { data: providersData } = useQuery({
     queryKey: ['providers', user?.id],
     queryFn: () => apiRequest<{ providers: ProviderConfigView[] }>('/settings/providers'),
-    enabled: tab === 'providers',
+    enabled: tab === 'providers' && user?.role === 'ADMIN',
   });
 
   const profileMut = useMutation({
@@ -217,7 +217,7 @@ export function SettingsPage() {
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'security', label: 'Security & 2FA', icon: ShieldCheck },
-    { id: 'providers', label: 'AI Providers', icon: Cpu },
+    ...(user?.role === 'ADMIN' ? [{ id: 'providers' as const, label: 'AI Providers', icon: Cpu }] : []),
     { id: 'exports', label: 'Exports', icon: Download },
     { id: 'appearance', label: 'Appearance', icon: Palette },
   ];
@@ -228,7 +228,7 @@ export function SettingsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-ink">Settings</h1>
           <p className="text-sm text-muted mt-1">
-            Manage your profile, 2FA security, AI provider keys, export defaults, and theme.
+            Manage your profile, security, export defaults, and theme.
           </p>
         </div>
 
@@ -435,7 +435,8 @@ export function SettingsPage() {
         )}
 
         {/* AI PROVIDERS */}
-        {tab === 'providers' && (
+        {tab === 'providers' && user?.role !== 'ADMIN' && <p>403 Forbidden. Administrator access required.</p>}
+        {tab === 'providers' && user?.role === 'ADMIN' && (
           <div className="grid md:grid-cols-2 gap-4">
             <Card className="md:col-span-2 p-5 space-y-3">
               <h3 className="font-semibold text-ink">Free options</h3>

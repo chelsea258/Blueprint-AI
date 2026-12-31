@@ -35,11 +35,11 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   try {
     const payload = verifyAccessToken(token);
     const user = db.data.users.find((u) => u.id === payload.sub);
-    if (!user) {
+    if (!user || user.accountStatus) {
       return next(new UnauthorizedError('User account no longer exists'));
     }
     const session = db.data.sessions.find((s) => s.id === payload.sessionId);
-    if (!session || session.isRevoked) {
+    if (!session || session.userId !== user.id || session.isRevoked || Date.parse(session.expiresAt) <= Date.now()) {
       return next(new UnauthorizedError('Session has been revoked or expired'));
     }
     session.lastSeenAt = new Date().toISOString();

@@ -9,7 +9,7 @@ export function ProtectedRoute({ children, adminOnly = false }: { children: Reac
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
   if (adminOnly && user?.role !== 'ADMIN') {
-    return <Navigate to="/dashboard" replace />;
+    return <main className="p-8"><h1>403 Forbidden</h1><p>Administrator access required.</p><a href="/dashboard">Return to dashboard</a></main>;
   }
   return <>{children}</>;
 }

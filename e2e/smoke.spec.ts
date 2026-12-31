@@ -6,22 +6,22 @@ test.describe('Blueprint AI E2E Smoke Flows', () => {
     await expect(page.getByText(/Turn software ideas into complete/i)).toBeVisible();
     await page.getByRole('button', { name: /sign in/i }).click();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText(/Welcome back/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Welcome$/i })).toBeVisible();
   });
 
-  test('demo user signs in, views dashboard, opens Momentum blueprint, and checks Security & 2FA settings', async ({ page }) => {
+  test('registration gives access to personal settings but not administration', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /demo user/i }).click();
-    await page.getByRole('button', { name: /^sign in$/i }).click();
-
-    await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByText(/Welcome back, Rufaro Zidenga/i)).toBeVisible();
-    await expect(page.getByText('Momentum')).toBeVisible();
-
-    await page.getByText('Momentum').first().click();
-    await expect(page).toHaveURL(/\/projects\//);
-    await expect(page.getByText(/11-Step Internal AI Reasoning Pipeline/i)).toBeVisible();
-
+    await expect(page.getByText(/quick demo access|demo user|admin account/i)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Register' }).click();
+    await page.locator('input[name=name]').fill('Smoke Tester');
+    await page.locator('input[name=email]').fill('smoke-' + Date.now() + '@example.com');
+    await page.locator('input[name=password]').fill('TestOnly-Password92');
+    await page.getByRole('button', { name: /create account/i }).click();
+    await expect(page).toHaveURL(/dashboard/);
+    await expect(page.getByRole('link', { name: 'Administration' })).toHaveCount(0);
+    await page.goto('/admin');
+    await expect(page.getByText('403 Forbidden')).toBeVisible();
+    await page.goto('/dashboard');
     await page.getByRole('link', { name: /^Settings$/i }).click();
     await page.getByRole('button', { name: /Security & 2FA/i }).click();
     await expect(page.getByText(/Two-Factor Authentication \(TOTP 2FA\)/i)).toBeVisible();

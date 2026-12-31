@@ -4,6 +4,8 @@ import {
   eventsStreamHandler,
   listNotificationsHandler,
   listProvidersHandler,
+  listProviderOptionsHandler,
+  setSuspensionHandler,
   markNotificationsReadHandler,
   testProviderHandler,
   upsertProviderHandler,
@@ -14,6 +16,8 @@ import { upsertProviderConfigSchema } from '../models/validation.js';
 
 export const settingsRouter = Router();
 settingsRouter.use(requireAuth);
+settingsRouter.get('/provider-options', listProviderOptionsHandler);
+settingsRouter.use('/providers', requireRole('ADMIN'));
 settingsRouter.get('/providers', listProvidersHandler);
 settingsRouter.put('/providers', validateBody(upsertProviderConfigSchema), upsertProviderHandler);
 settingsRouter.post('/providers/:provider/test', testProviderHandler);
@@ -28,3 +32,4 @@ notificationRouter.get('/stream', eventsStreamHandler);
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireRole('ADMIN'));
 adminRouter.get('/overview', adminOverviewHandler);
+adminRouter.patch('/users/:id/suspension', setSuspensionHandler);

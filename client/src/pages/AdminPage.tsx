@@ -1,18 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, Cpu, Database, Server, ShieldCheck } from 'lucide-react';
 import { AppLayout } from '@/layouts/AppLayout';
-import { Badge, Card, Skeleton } from '@/components/ui';
+import { Badge, Button, Card, Skeleton } from '@/components/ui';
+import type { SafeUser } from '@/types';
 import { apiRequest } from '@/services/api';
 import { formatRelativeDate } from '@/utils/cn';
 
 export function AdminPage() {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, refetch, error } = useQuery({
     queryKey: ['admin-overview'],
     queryFn: () => apiRequest<any>('/admin/overview'),
     refetchInterval: 20_000,
   });
 
+  const suspension = useMutation({
+    mutationFn: ({ id, suspended }: { id: string; suspended: boolean }) =>
+      apiRequest('/admin/users/' + id + '/suspension', {
+        method: 'PATCH', body: JSON.stringify({ suspended }),
+      }),
+    onSuccess: () => refetch(),
+  });
+  if (error) return <AppLayout><p role="alert">{error.message}</p></AppLayout>;
   if (isLoading) {
     return (
       <AppLayout>
@@ -34,7 +43,7 @@ export function AdminPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">Admin Console</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink">Administration</h1>
             <p className="text-sm text-muted mt-1">
               Usage analytics, AI provider telemetry, prompt logs, and live system health.
             </p>
@@ -145,10 +154,39 @@ export function AdminPage() {
           </table>
         </Card>
 
+        <Card className="p-6">
+          <h2 className="font-semibold text-ink">Users</h2>
+          {suspension.error && <p role="alert">{suspension.error.message}</p>}
+          {(data?.users || []).map((u: SafeUser & { suspended: boolean }) => (
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-border text-sm">
+              <div>{u.name} · {u.email}<p className="text-xs text-muted">{u.role}{u.suspended && ' · Suspended'}</p></div>
+              {u.role === 'USER' && (
+                <Button size="sm" variant={u.suspended ? 'secondary' : 'danger'} disabled={suspension.isPending}
+                  onClick={() => {
+                    if (u.suspended || window.confirm('Suspend ' + u.email + ' and revoke all sessions?')) {
+                      suspension.mutate({ id: u.id, suspended: !u.suspended });
+                    }
+                  }}>
+                  {u.suspended ? 'Restore access' : 'Suspend'}
+                </Button>
+              )}
+            </div>
+          ))}
+        </Card>
+        <Card className="p-6">
+          <h2 className="font-semibold text-ink">Recent audit events</h2>
+          {(data?.recentAuditLogs || []).map((event: any) => (
+            <p key={event.id} className="py-2 text-xs break-all border-b border-border">
+              {event.action} · {event.status} · {formatRelativeDate(event.createdAt)} · {event.userId || 'Anonymous'}
+              {event.details?.userId && ' → ' + event.details.userId}
+            </p>
+          ))}
+        </Card>
+
         {/* Prompt Logs */}
         <Card className="p-6 overflow-x-auto">
           <h2 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-primary" /> Recent Prompt & Security Logs
+            <ShieldCheck className="w-4 h-4 text-primary" /> Recent Prompt Logs
           </h2>
           <table className="w-full text-xs text-left">
             <thead>

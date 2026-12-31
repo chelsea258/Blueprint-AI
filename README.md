@@ -30,12 +30,35 @@ npm run dev
 
 When PostgreSQL / Redis are not running locally, `STORAGE_MODE=auto` seamlessly uses an atomic local transactional JSON store (`backend/data/db.json`) and in-process background job runner — while automatically connecting to PostgreSQL via Prisma ORM and BullMQ via Redis when present.
 
-### Pre-Seeded Demo Accounts
+### First administrator
 
-| Role | Email | Password |
-|------|-------|----------|
-| Demo User | `rufaro@blueprintai.dev` | `Demo@Blueprint2026!` |
-| Admin | `admin@blueprintai.dev` | `Admin@Blueprint2026!` |
+1. Back up the current backend data before deploying. The API stores accounts
+   in `backend/data/db.json` even when Prisma connects to PostgreSQL. Mount
+   persistent storage at the backend working directory's `data` folder and
+   restore the backup there before startup. Run one API instance for this store.
+2. In Render, open the backend service's Environment settings. Set
+   `NODE_ENV=production`, unique random JWT secrets, a private 64-character hex
+   `ENCRYPTION_KEY`, and `COOKIE_SECURE=true` for HTTPS. Preserve an existing
+   encryption key when encrypted data is already present. Keep secrets out of Git
+   and Vercel client variables. For local npm commands use `backend/.env`.
+3. Set `INITIAL_ADMIN_EMAIL` to an unused mailbox you control and
+   `INITIAL_ADMIN_PASSWORD` to a random password from a password manager
+   (at least 16 characters, at most 72 UTF-8 bytes). Restart the backend.
+   Without both values configured together, no account is provisioned.
+   Setting only one value or choosing an existing user's email stops initial setup.
+4. Sign in, enable two-factor authentication under Settings > Security,
+   and store the backup codes. Remove both bootstrap variables and restart
+   after confirming persistent storage. An existing administrator is never
+   overwritten. Registration always creates a USER.
+5. Open Administration to review users, suspend or restore access, and inspect
+   audit events. Suspension revokes current sessions. In Settings > AI Providers,
+   saved credentials apply to the administrator's account. Use backend environment
+   variables for shared provider keys. Users can select available models.
+
+Startup retires the two original sample logins and revokes their sessions while
+preserving their project records. Review any custom seed addresses separately.
+For a separate Prisma database, apply the schema and run `npm run prisma:seed`
+with the same backend variables. This does not replace API startup provisioning.
 
 ---
 
@@ -49,7 +72,7 @@ The client appends `/api/v1` automatically. Set `CLIENT_ORIGIN` and
 
 Run Express separately with persistent storage for `backend/data`. Start with
 an empty data volume for a new production instance and replace the example
-secrets and demo passwords before first startup. Verify the backend at `/health`
+secrets before first startup. Verify the backend at `/health`
 and reload `/login` directly on the frontend after deploying.
 
 ## Production Deployment (Docker Compose)

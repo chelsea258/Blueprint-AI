@@ -171,7 +171,7 @@ export async function loginUser(
   meta: RequestMeta,
 ) {
   const user = db.data.users.find((u) => u.email.toLowerCase() === input.email.toLowerCase());
-  if (!user) {
+  if (!user || user.accountStatus) {
     logAudit(null, 'auth.login', 'failure', meta.ipAddress, meta.userAgent, { email: input.email, reason: 'not_found' });
     throw new UnauthorizedError('Invalid email or password');
   }
@@ -239,7 +239,7 @@ export async function verifyTwoFactorLogin(
   }
 
   const user = db.data.users.find((u) => u.id === payload.sub);
-  if (!user || !user.twoFactorEnabled) {
+  if (!user || user.accountStatus || !user.twoFactorEnabled) {
     throw new UnauthorizedError('Invalid 2FA verification request');
   }
 
@@ -394,7 +394,7 @@ export async function refreshAccessToken(rawRefreshToken: string, meta: RequestM
 
   const session = db.data.sessions.find((s) => s.id === existing.sessionId);
   const user = db.data.users.find((u) => u.id === existing.userId);
-  if (!session || session.isRevoked || !user) {
+  if (!session || session.isRevoked || !user || user.accountStatus) {
     throw new UnauthorizedError('Session is no longer active');
   }
 
@@ -493,7 +493,7 @@ export function revokeUserSession(userId: string, targetSessionId: string) {
 
 export async function requestPasswordReset(email: string) {
   const user = db.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-  if (!user) {
+  if (!user || user.accountStatus) {
     // Always return uniform success message to prevent email enumeration
     return { message: 'If an account matches that email, a password reset link has been sent.' };
   }
@@ -529,7 +529,7 @@ export async function resetPassword(token: string, newPassword: string) {
   }
 
   const user = db.data.users.find((u) => u.id === record.userId);
-  if (!user) throw new NotFoundError('User not found');
+  if (!user || user.accountStatus) throw new NotFoundError('User not found');
 
   user.passwordHash = await bcrypt.hash(newPassword, 10);
   user.updatedAt = new Date().toISOString();

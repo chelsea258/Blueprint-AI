@@ -35,7 +35,7 @@ export function CommandPalette() {
     { label: 'Blueprint Templates', group: 'Navigate', icon: LayoutTemplate, onSelect: () => navigate('/templates') },
     { label: 'Settings & 2FA Security', group: 'Navigate', icon: Settings, onSelect: () => navigate('/settings?tab=security') },
     ...(user?.role === 'ADMIN'
-      ? [{ label: 'Admin Console', group: 'Admin', icon: Shield, onSelect: () => navigate('/admin') }]
+      ? [{ label: 'Administration', group: 'Admin', icon: Shield, onSelect: () => navigate('/admin') }]
       : []),
     {
       label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`,

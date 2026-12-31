@@ -35,7 +35,6 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -96,11 +95,6 @@ export function LoginPage() {
     } finally {
       setVerifying2FA(false);
     }
-  };
-
-  const fillDemoAccount = (email: string, password: string) => {
-    setValue('email', email);
-    setValue('password', password);
   };
 
   if (challengeToken) {
@@ -191,32 +185,10 @@ export function LoginPage() {
           Sign in
         </Button>
 
-        <div className="pt-3 border-t border-border">
-          <p className="text-[11px] font-medium text-muted mb-2 text-center">Quick demo access</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => fillDemoAccount('rufaro@blueprintai.dev', 'Demo@Blueprint2026!')}
-            >
-              Demo User
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => fillDemoAccount('admin@blueprintai.dev', 'Admin@Blueprint2026!')}
-            >
-              Admin Account
-            </Button>
-          </div>
-        </div>
-
         <p className="text-center text-xs text-muted pt-2">
           Don’t have an account?{' '}
           <Link to="/register" className="text-primary font-medium hover:underline">
-            Create one free
+            Register
           </Link>
         </p>
       </form>

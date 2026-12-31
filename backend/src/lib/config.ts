@@ -49,14 +49,16 @@ const envSchema = z.object({
   OLLAMA_MODEL: z.string().default('llama3.1'),
   LM_STUDIO_BASE_URL: z.string().default('http://localhost:1234/v1'),
   LM_STUDIO_MODEL: z.string().default('local-model'),
-  SEED_DEMO_ADMIN_EMAIL: z.string().default('admin@blueprintai.dev'),
-  SEED_DEMO_ADMIN_PASSWORD: z.string().default('Admin@Blueprint2026!'),
-  SEED_DEMO_USER_EMAIL: z.string().default('rufaro@blueprintai.dev'),
-  SEED_DEMO_USER_PASSWORD: z.string().default('Demo@Blueprint2026!'),
+  INITIAL_ADMIN_EMAIL: z.string().trim().toLowerCase().email().optional(),
+  INITIAL_ADMIN_PASSWORD: z.string().min(16).refine(value => Buffer.byteLength(value) <= 72, 'Maximum 72 bytes').optional(),
   LOG_LEVEL: z.string().default('info'),
 });
 
-const parsed = envSchema.safeParse(process.env);
+const parsed = envSchema.safeParse({
+  ...process.env,
+  INITIAL_ADMIN_EMAIL: process.env.INITIAL_ADMIN_EMAIL || undefined,
+  INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || undefined,
+});
 if (!parsed.success) {
   console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
   throw new Error('Environment validation failed');

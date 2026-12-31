@@ -6,8 +6,23 @@ import {
   testProviderConnection,
   upsertProviderConfig,
 } from '../services/settings.service.js';
-import { getAdminOverview } from '../services/admin.service.js';
+import { BadRequestError } from '../lib/errors.js';
+import { getAdminOverview, setUserSuspension } from '../services/admin.service.js';
 import type { AIProviderType } from '../models/types.js';
+
+export function setSuspensionHandler(req: Request, res: Response) {
+  if (typeof req.body?.suspended !== 'boolean') throw new BadRequestError('Expected a suspension status');
+  setUserSuspension(req.auth!.userId, String(req.params.id), req.body.suspended);
+  res.sendStatus(204);
+}
+
+export function listProviderOptionsHandler(req: Request, res: Response) {
+  const providers = listProviderConfigs(req.auth!.userId).map(
+    ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }) =>
+      ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }),
+  );
+  res.json({ providers });
+}
 
 export function listProvidersHandler(req: Request, res: Response) {
   res.json({ providers: listProviderConfigs(req.auth!.userId) });

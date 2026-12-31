@@ -36,7 +36,7 @@ function useBreadcrumb() {
   if (pathname === '/favorites') return 'Favorites';
   if (pathname === '/templates') return 'Templates';
   if (pathname === '/settings') return 'Settings';
-  if (pathname === '/admin') return 'Admin Console';
+  if (pathname === '/admin') return 'Administration';
   return 'Workspace';
 }
 
@@ -78,7 +78,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { to: '/projects', label: 'Projects', icon: Folder },
     { to: '/favorites', label: 'Favorites', icon: Heart },
     { to: '/templates', label: 'Templates', icon: LayoutTemplate },
-    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin', icon: Shield }] : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Administration', icon: Shield }] : []),
     { to: '/settings', label: 'Settings', icon: Settings },
   ];
 

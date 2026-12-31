@@ -55,8 +55,8 @@ class TransactionalDataStore {
         this.state = createEmptyState();
       }
     } catch (err) {
-      logger.warn('Failed reading local store; initializing clean state', { err });
-      this.state = createEmptyState();
+      logger.error('Cannot read the account store. Refusing to overwrite it.', { err });
+      throw err;
     }
     this.loaded = true;
     return this.state;
@@ -84,7 +84,7 @@ class TransactionalDataStore {
     }, 80);
   }
 
-  public flush() {
+  public flush(requirePersistence = false) {
     if (isTest) return;
     try {
       if (!fs.existsSync(DATA_DIR)) {
@@ -95,6 +95,7 @@ class TransactionalDataStore {
       fs.renameSync(tmpFile, DB_FILE);
     } catch (err) {
       logger.error('Failed persisting local store', { err });
+      if (requirePersistence) throw err;
     }
   }
 

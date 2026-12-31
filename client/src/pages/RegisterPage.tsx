@@ -72,7 +72,7 @@ export function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium text-ink mb-1.5">Full name</label>
-          <Input placeholder="Rufaro Zidenga" {...register('name')} />
+          <Input placeholder="Full name" {...register('name')} />
           {errors.name && <p className="text-xs text-danger mt-1">{errors.name.message}</p>}
         </div>
 

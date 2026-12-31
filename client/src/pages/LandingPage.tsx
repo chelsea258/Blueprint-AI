@@ -186,7 +186,7 @@ export function LandingPage() {
                   <div className="col-span-12 sm:col-span-8 p-5 space-y-4">
                     <div>
                       <p className="text-[11px] font-medium text-primary">Workspace Preview</p>
-                      <h3 className="text-lg font-bold text-ink mt-0.5">Welcome back, Rufaro</h3>
+                      <h3 className="text-lg font-bold text-ink mt-0.5">Your workspace</h3>
                       <p className="text-xs text-muted">Let’s turn your idea into a build-ready plan.</p>
                     </div>
 

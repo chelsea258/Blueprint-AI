@@ -62,6 +62,7 @@ export interface ExportPreferences {
 }
 
 export interface UserRecord {
+  accountStatus?: 'suspended' | 'retired';
   id: string;
   name: string;
   email: string;

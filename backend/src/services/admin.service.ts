@@ -5,8 +5,23 @@ import { isRedisConnected } from '../lib/redis.js';
 import { getQueueStats } from '../jobs/queue.js';
 import { PROVIDER_CATALOG } from '../providers/registry.js';
 
+import { ForbiddenError, NotFoundError } from '../lib/errors.js';
+import { logoutEverywhere } from './auth.service.js';
+import { logAudit } from './activity.service.js';
+
+export function setUserSuspension(actorId: string, userId: string, suspended: boolean) {
+  const user = db.data.users.find(u => u.id === userId && u.accountStatus !== 'retired');
+  if (!user) throw new NotFoundError('User not found');
+  if (user.role === 'ADMIN' || user.id === actorId) throw new ForbiddenError('Cannot suspend administrators');
+  user.accountStatus = suspended ? 'suspended' : undefined;
+  user.updatedAt = new Date().toISOString();
+  if (suspended) logoutEverywhere(user.id);
+  logAudit(actorId, suspended ? 'admin.user.suspend' : 'admin.user.restore', 'success', undefined, undefined, { userId });
+  db.flush(true);
+}
+
 export function getAdminOverview() {
-  const users = db.data.users;
+  const users = db.data.users.filter(user => user.accountStatus !== 'retired');
   const projects = db.data.projects;
   const logs = db.data.promptLogs;
   const exports = db.data.exportJobs;
@@ -62,7 +77,7 @@ export function getAdminOverview() {
     domainBreakdown,
     recentPromptLogs: logs.slice(0, 40),
     recentAuditLogs: db.data.auditLogs.slice(0, 40),
-    users: users.map(toSafeUser),
+    users: users.map(user => ({ ...toSafeUser(user), suspended: user.accountStatus === 'suspended' })),
     systemHealth: {
       status: 'healthy',
       uptimeSeconds: Math.round(process.uptime()),
