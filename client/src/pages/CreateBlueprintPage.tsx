@@ -23,9 +23,9 @@ export function CreateBlueprintPage() {
   const [ideaPrompt, setIdeaPrompt] = useState(params.get('idea') || '');
   const [targetUsers, setTargetUsers] = useState('');
   const [expectedScale, setExpectedScale] = useState('');
-  const [budget, setBudget] = useState('$150–$400/mo');
-  const [timelineWeeks, setTimelineWeeks] = useState(10);
-  const [deploymentTarget, setDeploymentTarget] = useState('Docker + Managed PostgreSQL + Redis');
+  const [budget, setBudget] = useState('');
+  const [timelineWeeks, setTimelineWeeks] = useState<number | ''>('');
+  const [deploymentTarget, setDeploymentTarget] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function CreateBlueprintPage() {
             targetUsers: targetUsers || undefined,
             expectedScale: expectedScale || undefined,
             budget: budget || undefined,
-            timelineWeeks: Number(timelineWeeks) || 10,
+            timelineWeeks: Number(timelineWeeks) || undefined,
             deploymentTarget: deploymentTarget || undefined,
           },
         }),
@@ -169,7 +169,7 @@ export function CreateBlueprintPage() {
                   min={2}
                   max={104}
                   value={timelineWeeks}
-                  onChange={(e) => setTimelineWeeks(Number(e.target.value))}
+                  onChange={(e) => setTimelineWeeks(e.target.value ? Number(e.target.value) : '')}
                 />
               </div>
             </div>

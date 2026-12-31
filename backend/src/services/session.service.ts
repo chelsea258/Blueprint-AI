@@ -157,6 +157,8 @@ export async function runStreamingSessionTurn(
             description: project.description,
             ideaPrompt: project.ideaPrompt,
             domain: project.domain,
+              tags: project.tags,
+              ...project.metadata,
           }
         : null,
       mode: input.mode,

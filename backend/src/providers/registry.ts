@@ -9,6 +9,7 @@ import type { AIProvider, ProviderRuntimeConfig } from './types.js';
 
 const providerMap: Record<AIProviderType, AIProvider> = {
   OFFLINE: offlineRuleEngine,
+  OPENROUTER: createRemoteProvider('OPENROUTER','OpenRouter'),
   OPENAI: createRemoteProvider('OPENAI', 'OpenAI'),
   ANTHROPIC: createRemoteProvider('ANTHROPIC', 'Anthropic'),
   GEMINI: createRemoteProvider('GEMINI', 'Google Gemini'),
@@ -30,9 +31,14 @@ export const PROVIDER_CATALOG: {
     type: 'OFFLINE',
     displayName: 'Offline Architect Engine',
     description: 'Deterministic senior Solution Architect rule engine. Zero API keys required, instant structured reasoning.',
-    defaultModel: 'architect-rule-engine-v2',
+    defaultModel: 'architect-v3',
     requiresApiKey: false,
     supportsBaseUrl: false,
+  },
+  {
+    type:'OPENROUTER',displayName:'OpenRouter',defaultModel:config.OPENROUTER_MODEL,
+    description:'Free router or a pinned model ID. Review routing and data policies before sending sensitive information.',
+    requiresApiKey:true,supportsBaseUrl:false,defaultBaseUrl:'https://openrouter.ai/api/v1',
   },
   {
     type: 'OPENAI',
@@ -72,7 +78,7 @@ export const PROVIDER_CATALOG: {
   {
     type: 'OLLAMA',
     displayName: 'Ollama (Local)',
-    description: 'Self-hosted local LLMs via Ollama for private air-gapped architecture work.',
+    description: 'Use the installed model tag for Qwen 3, DeepSeek, Llama 3.3, Mistral Small or Gemma 3.',
     defaultModel: config.OLLAMA_MODEL,
     requiresApiKey: false,
     supportsBaseUrl: true,
@@ -129,6 +135,7 @@ export function resolveRuntimeConfig(userId: string, providerType: AIProviderTyp
       apiKey = null;
     }
   } else {
+    if (providerType === 'OPENROUTER') apiKey = config.OPENROUTER_API_KEY || null;
     if (providerType === 'OPENAI') apiKey = config.OPENAI_API_KEY || null;
     if (providerType === 'ANTHROPIC') apiKey = config.ANTHROPIC_API_KEY || null;
     if (providerType === 'GEMINI') apiKey = config.GEMINI_API_KEY || null;

@@ -1,5 +1,5 @@
 export type Role = 'USER' | 'ADMIN';
-export type AIProviderType = 'OPENAI' | 'ANTHROPIC' | 'GEMINI' | 'AZURE_OPENAI' | 'OLLAMA' | 'LM_STUDIO' | 'OFFLINE';
+export type AIProviderType = 'OPENAI' | 'ANTHROPIC' | 'GEMINI' | 'AZURE_OPENAI' | 'OLLAMA' | 'OPENROUTER' | 'LM_STUDIO' | 'OFFLINE';
 export type ExportFormat = 'MARKDOWN' | 'PDF' | 'DOCX' | 'JSON' | 'ZIP';
 
 export interface SafeUser {

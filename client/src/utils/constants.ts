@@ -22,6 +22,16 @@ export const DOMAINS = [
   'AI Platform',
   'Logistics',
   'Social',
+  'Banking',
+  'Agriculture',
+  'Government',
+  'Manufacturing',
+  'Telecommunications',
+  'IoT',
+  'Tourism',
+  'Real Estate',
+  'Gaming',
+  'Recruitment',
 ] as const;
 
 export const SECTION_TITLES = [

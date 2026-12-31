@@ -65,6 +65,7 @@ enum AIProviderType {
   GEMINI
   AZURE_OPENAI
   OLLAMA
+  OPENROUTER
   LM_STUDIO
   OFFLINE
 }

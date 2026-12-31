@@ -256,7 +256,7 @@ export function SecurityView({ security }: { security: any }) {
         </div>
         <div className="text-right">
           <p className="text-3xl font-bold text-ink">{security.overallScore}/100</p>
-          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Defense-in-Depth</p>
+          <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{security.overallScore === 0 ? 'Controls awaiting verification' : 'Defense-in-Depth'}</p>
         </div>
       </Card>
 
@@ -684,7 +684,7 @@ export function DeveloperPackageView({ pkg }: { pkg: any }) {
     ? [
         { key: 'folderStructure', label: 'Folder Structure', lang: 'plaintext', value: pkg.folderStructure },
         { key: 'apiContracts', label: 'API Contracts (OpenAPI)', lang: 'yaml', value: pkg.apiContracts },
-        { key: 'databaseSchema', label: 'Database Schema (Prisma)', lang: 'plaintext', value: pkg.databaseSchema },
+        { key: 'databaseSchema', label: 'Database Schema', lang: 'plaintext', value: pkg.databaseSchema },
         { key: 'envVariables', label: '.env.example', lang: 'shell', value: pkg.envVariables },
         { key: 'readme', label: 'README.md', lang: 'markdown', value: pkg.readme },
         { key: 'setupGuide', label: 'Setup Guide', lang: 'markdown', value: pkg.setupGuide },
@@ -748,7 +748,7 @@ export function ExportsView({
   onDownload: (format: string) => void;
 }) {
   const formats = [
-    { key: 'zip', label: 'Complete ZIP Bundle', desc: 'Includes Markdown, PDF, OpenAPI YAML, Prisma schema, Mermaid .mmd diagrams, ADRs, sprints & handoff docs.' },
+    { key: 'zip', label: 'Complete ZIP Bundle', desc: 'Includes Markdown, PDF, OpenAPI YAML, database schema, Mermaid .mmd diagrams, ADRs, sprints & handoff docs.' },
     { key: 'pdf', label: 'PDF Executive Report', desc: 'Investor- and stakeholder-ready formatted PDF document with cover banner, metrics & all 17 sections.' },
     { key: 'docx', label: 'DOCX Word Document', desc: 'Editable Microsoft Word document for enterprise review teams and university/academic submissions.' },
     { key: 'markdown', label: 'Markdown (.md)', desc: 'Clean single-file Markdown ready to commit directly into GitHub/Notion/Obsidian.' },

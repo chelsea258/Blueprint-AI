@@ -8,7 +8,7 @@
 
 - **Frontend (`client/`):** React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Tailwind CSS, Framer Motion, React Hook Form, Zod, Lucide Icons, Monaco Editor, Mermaid v11, React Markdown, Recharts.
 - **Backend (`backend/`):** Node.js, Express 5, TypeScript, Prisma ORM (PostgreSQL), Redis + BullMQ workers (with graceful in-process fallback when Redis is absent), JWT + Rotating Refresh Tokens, **TOTP 2FA (QR + hashed backup codes)**, bcrypt, AES-256-GCM secrets encryption, Helmet, Rate Limiting, Compression, Winston Logging, OpenAPI 3.1 Swagger (`/api/docs`).
-- **AI Provider Abstraction (`backend/src/providers/`):** OpenAI, Anthropic, Google Gemini, Azure OpenAI, Ollama, LM Studio, and a deterministic **Offline Solution Architect Rule Engine** that works out of the box with zero API keys.
+- **AI providers** include OpenRouter, OpenAI, Anthropic, Google Gemini, Azure OpenAI, Ollama, LM Studio and a deterministic offline engine. See the [architect engine guide](backend/ARCHITECT.md) for model setup, estimation assumptions and evaluation.
 
 ---
 

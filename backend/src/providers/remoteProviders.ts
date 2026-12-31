@@ -1,30 +1,7 @@
 import { AppError, BadRequestError } from '../lib/errors.js';
-import type { AIProviderType, ReasoningStep } from '../models/types.js';
-import type {
-  AIProvider,
-  ChatGenerationInput,
-  ChatGenerationResult,
-  GeneratedBlueprintBundle,
-  ProjectContext,
-  ProviderRuntimeConfig,
-} from './types.js';
-import { buildOfflineReasoningTrace, offlineRuleEngine } from './offlineRuleEngine.js';
-
-const SYSTEM_ARCHITECT_PROMPT = `You are Blueprint AI, a principal Software Solution Architect, Technical Lead, and Systems Analyst combined.
-Think systematically before answering:
-1. Requirement Analysis
-2. Architecture Evaluation
-3. Technology Comparison
-4. Database Comparison
-5. Security Analysis (including 2FA & OWASP Top 10)
-6. Performance Analysis
-7. Cost Analysis
-8. Risk Analysis
-9. Tradeoffs
-10. Recommendation
-11. Confidence Score
-
-Never recommend a technology without explicit justification and tradeoffs. Format responses in crisp, structured Markdown with concrete engineering guidance.`;
+import type { AIProviderType } from '../models/types.js';
+import type { ProviderRuntimeConfig } from './types.js';
+import { createArchitectProvider } from './architectProvider.js';
 
 async function callRemoteCompletion(...args: Parameters<typeof requestCompletion>) {
   const [provider, , cfg, signal] = args;
@@ -45,6 +22,41 @@ async function callRemoteCompletion(...args: Parameters<typeof requestCompletion
   }
 }
 
+async function geminiError(response: Response) {
+  // Google error text can contain credentials or project identifiers. Only return fixed guidance.
+  const body = await response.json().catch(() => null) as {
+    error?: { message?: string; details?: Array<{ reason?: string }> };
+  } | null;
+  const details = body?.error?.details;
+  const reasons = Array.isArray(details) ? details.map(d => d?.reason) : [];
+  const message = String(body?.error?.message || '');
+  const error = (hint: string) => new AppError(`Gemini HTTP ${response.status}. ${hint}`, 502);
+  if (reasons.includes('API_KEY_HTTP_REFERRER_BLOCKED')) {
+    return error('The key rejects requests from the backend. Use a server key for the Gemini API instead of a browser-restricted key.');
+  }
+  if (reasons.includes('API_KEY_IP_ADDRESS_BLOCKED')) {
+    return error('The key does not allow this server’s outbound IP address. Check the key’s IP restrictions.');
+  }
+  if (reasons.includes('SERVICE_DISABLED')) {
+    return error('Enable the Generative Language API in the Google Cloud project that owns this key.');
+  }
+  if (reasons.includes('API_KEY_SERVICE_BLOCKED')) {
+    return error('The key’s API restrictions must permit the Generative Language API.');
+  }
+  if (/leaked/i.test(message)) return error('Google flagged this key as leaked. Revoke it and create a new key in Google AI Studio.');
+  if (reasons.includes('API_KEY_INVALID') || /unrestricted standard key|api key not valid/i.test(message)) {
+    return error('Create a new Gemini key in Google AI Studio and paste it into Settings > Free AI.');
+  }
+  if (/free tier (is )?(not available|unavailable)/i.test(message)) {
+    return error('Google reports that the free tier is unavailable for this project. Choose Offline for free use.');
+  }
+  if (response.status === 403) {
+    return error('Google denied access. Check the project status in Google AI Studio for verification or restrictions, then check that the key permits server requests to the Gemini API.');
+  }
+  if (response.status === 429) return error('Google reported a quota or rate limit. Check your limits in Google AI Studio or choose Offline.');
+  return error('Check the model and project status in Google AI Studio.');
+}
+
 async function requestCompletion(
   provider: AIProviderType,
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[],
@@ -53,9 +65,9 @@ async function requestCompletion(
 ): Promise<{ text: string; model: string; tokensIn: number; tokensOut: number }> {
   const model = cfg.model || getDefaultModel(provider);
 
-  if (provider === 'OPENAI' || provider === 'AZURE_OPENAI' || provider === 'LM_STUDIO') {
+  if (provider === 'OPENROUTER' || provider === 'OPENAI' || provider === 'AZURE_OPENAI' || provider === 'LM_STUDIO') {
     const baseUrl =
-      provider === 'AZURE_OPENAI'
+      provider === 'OPENROUTER' ? 'https://openrouter.ai/api/v1/chat/completions' : provider === 'AZURE_OPENAI'
         ? `${(cfg.baseUrl || '').replace(/\/$/, '')}/openai/v1/chat/completions`
         : provider === 'LM_STUDIO'
           ? `${(cfg.baseUrl || 'http://localhost:1234/v1').replace(/\/$/, '')}/chat/completions`
@@ -143,9 +155,7 @@ async function requestCompletion(
         generationConfig: { temperature: 0.35 },
       }),
     });
-    if (!res.ok) {
-      throw new AppError(provider + ' returned HTTP ' + res.status + '. Check credentials, quota and model in AI Providers.', 502);
-    }
+    if (!res.ok) throw await geminiError(res);
     const data = (await res.json()) as any;
     return {
       text: data?.candidates?.[0]?.content?.parts?.[0]?.text || '',
@@ -181,115 +191,18 @@ async function requestCompletion(
 
 function getDefaultModel(provider: AIProviderType): string {
   switch (provider) {
+    case 'OPENROUTER': return 'openrouter/free';
     case 'OPENAI': return 'gpt-4o-mini';
     case 'ANTHROPIC': return 'claude-sonnet-4-6';
     case 'GEMINI': return 'gemini-3.5-flash-lite';
     case 'AZURE_OPENAI': return 'gpt-4o';
     case 'OLLAMA': return 'llama3.1';
     case 'LM_STUDIO': return 'local-model';
-    default: return 'architect-rule-engine-v2';
+    default: return 'architect-v3';
   }
 }
 
-export function createRemoteProvider(type: Exclude<AIProviderType, 'OFFLINE'>, displayName: string): AIProvider {
-  const defaultModel = getDefaultModel(type);
-  const requiresKey = type === 'OPENAI' || type === 'ANTHROPIC' || type === 'GEMINI' || type === 'AZURE_OPENAI';
 
-  return {
-    type,
-    displayName,
-    defaultModel,
-
-    async generateChatResponse(input: ChatGenerationInput, cfg: ProviderRuntimeConfig): Promise<ChatGenerationResult> {
-      const systemMessages: { role: 'system'; content: string }[] = [
-        {
-          role: 'system',
-          content: input.projectContext
-            ? `${SYSTEM_ARCHITECT_PROMPT}\n\nActive Project Context:\n- Name: ${input.projectContext.name}\n- Domain: ${input.projectContext.domain}\n- Idea: ${input.projectContext.ideaPrompt}`
-            : SYSTEM_ARCHITECT_PROMPT,
-        },
-      ];
-      const userText = input.messages[input.messages.length - 1]?.content || '';
-      const result = await callRemoteCompletion(
-        type,
-        [...systemMessages, ...input.messages.filter((m) => m.role !== 'system')],
-        cfg,
-        input.signal,
-      );
-      const reasoningTrace: ReasoningStep[] = buildOfflineReasoningTrace(userText, input.projectContext);
-      return {
-        content: result.text,
-        reasoningTrace,
-        model: result.model,
-        tokensIn: result.tokensIn,
-        tokensOut: result.tokensOut,
-      };
-    },
-
-    async streamChatResponse(
-      input: ChatGenerationInput,
-      cfg: ProviderRuntimeConfig,
-      onChunk: (chunk: string) => void,
-    ): Promise<ChatGenerationResult> {
-      const full = await this.generateChatResponse(input, cfg);
-      const tokens = full.content.match(/(\s+|\S+)/g) || [full.content];
-      for (let i = 0; i < tokens.length; i += 3) {
-        if (input.signal?.aborted) break;
-        onChunk(tokens.slice(i, i + 3).join(''));
-        await new Promise((r) => setTimeout(r, 12));
-      }
-      return full;
-    },
-
-    async generateBlueprint(project: ProjectContext, cfg: ProviderRuntimeConfig): Promise<GeneratedBlueprintBundle> {
-      // Structured 17-section blueprints use deterministic schema validation backed by the architect engine;
-      // when a remote provider key is configured, we enrich the executive summary & reasoning with the live LLM.
-      const bundle = await offlineRuleEngine.generateBlueprint(project, cfg);
-      const res = await callRemoteCompletion(
-        type,
-        [
-          { role: 'system', content: SYSTEM_ARCHITECT_PROMPT },
-          {
-            role: 'user',
-            content: `Provide a crisp 2-paragraph senior architectural executive assessment for "${project.name}" (${project.domain}): ${project.ideaPrompt}. Include key tradeoff justification and risk callout.`,
-          },
-        ],
-        cfg,
-      );
-      bundle.sections[0].content = res.text.trim() + '\n\n---\n\n' + bundle.sections[0].content;
-      return bundle;
-    },
-
-    async testConnection(cfg: ProviderRuntimeConfig) {
-      const start = Date.now();
-      if (requiresKey && !cfg.apiKey) {
-        return {
-          ok: false,
-          latencyMs: Date.now() - start,
-          message: `API key required for ${displayName}. Configure it in Settings → AI Providers.`,
-          model: cfg.model || defaultModel,
-        };
-      }
-      try {
-        const res = await callRemoteCompletion(
-          type,
-          [{ role: 'user', content: 'Respond with exactly: OK' }],
-          cfg,
-        );
-        return {
-          ok: true,
-          latencyMs: Date.now() - start,
-          message: `Connected to ${displayName} (${res.model})`,
-          model: res.model,
-        };
-      } catch (err) {
-        return {
-          ok: false,
-          latencyMs: Date.now() - start,
-          message: err instanceof Error ? err.message : 'Connection failed',
-          model: cfg.model || defaultModel,
-        };
-      }
-    },
-  };
+export function createRemoteProvider(type: Exclude<AIProviderType, 'OFFLINE'>, displayName: string) {
+  return createArchitectProvider(type, displayName, { complete: callRemoteCompletion, defaultModel: getDefaultModel });
 }

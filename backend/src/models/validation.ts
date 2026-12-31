@@ -61,7 +61,7 @@ export const updateProfileSchema = z.object({
   avatarUrl: z.string().max(500_000).nullable().optional(),
   themePreference: z.enum(['light', 'dark', 'system']).optional(),
   preferredProvider: z
-    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE'])
+    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE'])
     .optional(),
   exportPreferences: z
     .object({
@@ -91,7 +91,7 @@ export const createProjectSchema = z.object({
       deploymentTarget: z.string().max(120).optional(),
     })
     .optional(),
-  provider: z.enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE']).optional(),
+  provider: z.enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE']).optional(),
   autoGenerate: z.boolean().optional().default(true),
 });
 
@@ -152,7 +152,7 @@ export const createSessionSchema = z.object({
   title: z.string().trim().min(2).max(140).default('Architecture Consultation'),
   projectId: z.string().uuid().nullable().optional(),
   provider: z
-    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE'])
+    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE'])
     .optional(),
 });
 
@@ -161,7 +161,7 @@ export const sendMessageSchema = z.object({
   mode: z.enum(['standard', 'continue', 'regenerate']).optional().default('standard'),
   targetMessageId: z.string().uuid().optional(),
   provider: z
-    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE'])
+    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE'])
     .optional(),
 });
 
@@ -170,7 +170,7 @@ export const editMessageSchema = z.object({
 });
 
 export const upsertProviderConfigSchema = z.object({
-  provider: z.enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE']),
+  provider: z.enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE']),
   apiKey: z.string().max(500).optional(),
   clearApiKey: z.boolean().optional(),
   baseUrl: z.string().max(300).optional().nullable(),

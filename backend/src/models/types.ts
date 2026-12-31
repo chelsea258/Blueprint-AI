@@ -6,7 +6,7 @@ export type AIProviderType =
   | 'GEMINI'
   | 'AZURE_OPENAI'
   | 'OLLAMA'
-  | 'LM_STUDIO'
+  | 'OPENROUTER' | 'LM_STUDIO'
   | 'OFFLINE';
 
 export type ProjectStatus =
@@ -231,7 +231,7 @@ export interface TechStackOption {
 
 export interface DatabaseOption {
   name: string;
-  type: 'Relational' | 'Document' | 'Embedded' | 'BaaS';
+  type: 'Relational' | 'Document' | 'Embedded' | 'BaaS' | 'Vector' | 'Graph' | 'Key-value' | 'Wide-column';
   fitScore: number;
   pros: string[];
   cons: string[];

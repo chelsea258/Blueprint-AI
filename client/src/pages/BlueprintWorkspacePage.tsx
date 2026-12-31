@@ -295,11 +295,11 @@ export function BlueprintWorkspacePage() {
                 </Card>
                 <Card className="p-5">
                   <p className="text-xs text-muted">Primary Database</p>
-                  <p className="text-sm font-semibold text-ink mt-1">PostgreSQL 16 + Redis</p>
-                  <p className="text-[11px] text-muted mt-0.5">ACID · JSONB · BullMQ queues</p>
+                  <p className="text-sm font-semibold text-ink mt-1">{workspace.analysis.databaseJson.recommended}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{workspace.analysis.databaseJson.options.find((option: { recommended: boolean }) => option.recommended)?.type}</p>
                 </Card>
                 <Card className="p-5">
-                  <p className="text-xs text-muted">Security & Review</p>
+                  <p className="text-xs text-muted">Control verification & review</p>
                   <p className="text-sm font-semibold text-ink mt-1">
                     {workspace.analysis.securityJson.overallScore}/100 · Grade {workspace.analysis.reviewJson.grade}
                   </p>

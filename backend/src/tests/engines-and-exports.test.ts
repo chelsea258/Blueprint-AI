@@ -23,7 +23,7 @@ describe('Crypto & Offline Solution Architect Engine', () => {
     expect(verifyTotpCode(secret, '999999')).toBe(false);
   });
 
-  it('generates 17 sections, 10 tech options, 6 DB options, 6 diagrams, ADRs & dev package', async () => {
+  it('generates 17 sections, 10 tech options, 12 DB options, 6 diagrams, ADRs & dev package', async () => {
     const bundle = await offlineRuleEngine.generateBlueprint(
       {
         name: 'FinLedger',
@@ -37,7 +37,7 @@ describe('Crypto & Offline Solution Architect Engine', () => {
     expect(bundle.reasoningTrace).toHaveLength(11);
     expect(bundle.sections).toHaveLength(17);
     expect(bundle.analysis.techStackJson.options).toHaveLength(10);
-    expect(bundle.analysis.databaseJson.options).toHaveLength(6);
+    expect(bundle.analysis.databaseJson.options).toHaveLength(12);
     expect(bundle.analysis.securityJson.owaspTop10).toHaveLength(10);
     expect(bundle.diagrams).toHaveLength(6);
     expect(bundle.adrs.length).toBeGreaterThanOrEqual(5);

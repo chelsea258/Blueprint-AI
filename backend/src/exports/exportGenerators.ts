@@ -91,7 +91,7 @@ export function buildMarkdownExport(bundle: BlueprintExportBundle): string {
     lines.push('');
     lines.push(`- **Estimated Monthly Cost (${analysis.costsJson.tier}):** $${analysis.costsJson.monthlyTotal}/mo`);
     lines.push(`- **Estimated Annual Cost:** $${analysis.costsJson.annualTotal}/yr`);
-    lines.push(`- **Security Score:** ${analysis.securityJson.overallScore}/100`);
+    lines.push(`- **Security control verification:** ${analysis.securityJson.overallScore}/100`);
     lines.push(`- **Review Grade:** ${analysis.reviewJson.grade} (${analysis.reviewJson.overallScore}/100)`);
     lines.push('');
   }
@@ -161,7 +161,7 @@ export async function buildPdfExport(bundle: BlueprintExportBundle): Promise<Buf
       doc.text(`• Recommended Frontend: ${bundle.analysis.techStackJson.recommendedFrontend}`);
       doc.text(`• Recommended Backend: ${bundle.analysis.techStackJson.recommendedBackend}`);
       doc.text(`• Recommended Database: ${bundle.analysis.databaseJson.recommended}`);
-      doc.text(`• Security Score: ${bundle.analysis.securityJson.overallScore}/100 (TOTP 2FA + OWASP Top 10)`);
+      doc.text(`• Security control verification: ${bundle.analysis.securityJson.overallScore}/100 (review required)`);
       doc.text(`• Review Grade: ${bundle.analysis.reviewJson.grade} (${bundle.analysis.reviewJson.overallScore}/100)`);
       doc.text(`• Estimated Hosting Cost: $${bundle.analysis.costsJson.monthlyTotal}/mo ($${bundle.analysis.costsJson.annualTotal}/yr)`);
     }
@@ -288,7 +288,7 @@ export async function buildZipExport(bundle: BlueprintExportBundle): Promise<Buf
       const pkg = bundle.developerPackage;
       archive.append(pkg.readme, { name: `${slug}/README.md` });
       archive.append(pkg.apiContracts, { name: `${slug}/docs/openapi.yaml` });
-      archive.append(pkg.databaseSchema, { name: `${slug}/prisma/schema.prisma` });
+      archive.append(pkg.databaseSchema, { name: pkg.databaseSchema.startsWith("Logical ") ? `${slug}/database/model.txt` : `${slug}/prisma/schema.prisma` });
       archive.append(pkg.envVariables, { name: `${slug}/.env.example` });
       archive.append(pkg.folderStructure, { name: `${slug}/docs/folder-structure.txt` });
       archive.append(pkg.setupGuide, { name: `${slug}/docs/SETUP.md` });

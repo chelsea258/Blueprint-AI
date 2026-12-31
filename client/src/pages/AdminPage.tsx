@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, Cpu, Database, Server, ShieldCheck } from 'lucide-react';
@@ -48,6 +49,7 @@ export function AdminPage() {
               Usage analytics, AI provider telemetry, prompt logs, and live system health.
             </p>
           </div>
+          <Link to="/settings?tab=providers" className="action">Configure AI providers</Link>
           <Badge tone="success">
             <Activity className="w-3 h-3 mr-1" /> System {h?.status || 'healthy'}
           </Badge>

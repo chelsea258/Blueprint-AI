@@ -56,6 +56,22 @@ it('allows a regular user to connect Gemini for just one session without saving 
   expect(await options(auth)).toBe(false);
 });
 
+it.each([
+  ['API_KEY_HTTP_REFERRER_BLOCKED', 'browser-restricted'],
+  ['API_KEY_SERVICE_BLOCKED', 'API restrictions'],
+  ['SERVICE_DISABLED', 'Enable the Generative Language API'],
+  ['API_KEY_IP_ADDRESS_BLOCKED', 'outbound IP'],
+  ['PERMISSION_DENIED', 'project status'],
+])('explains Gemini 403 %s without exposing upstream data', async (reason, hint) => {
+  vi.stubGlobal('fetch', async () => Response.json({
+    error: { message: 'private-key-value', details: [{ reason }] },
+  }, { status: 403 }));
+  const result = await getAIProvider('GEMINI').testConnection({ provider: 'GEMINI', apiKey: 'private-key-value' });
+  expect(result.ok).toBe(false);
+  expect(result.message).toContain(hint);
+  expect(result.message).not.toContain('private-key-value');
+});
+
 it.each(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO'] as const)(
   'uses %s for chat and blueprint assessment',
   async (provider) => {

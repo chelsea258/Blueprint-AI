@@ -34,7 +34,7 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(500),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
   DEFAULT_AI_PROVIDER: z
-    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE'])
+    .enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'OPENROUTER', 'LM_STUDIO', 'OFFLINE'])
     .default('OFFLINE'),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
@@ -47,6 +47,8 @@ const envSchema = z.object({
   AZURE_OPENAI_DEPLOYMENT: z.string().optional(),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().default('llama3.1'),
+  OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().default('openrouter/free'),
   LM_STUDIO_BASE_URL: z.string().default('http://localhost:1234/v1'),
   LM_STUDIO_MODEL: z.string().default('local-model'),
   INITIAL_ADMIN_EMAIL: z.string().trim().toLowerCase().email().optional(),

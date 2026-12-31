@@ -629,7 +629,13 @@ export function SettingsPage() {
         <div className="space-y-4">
           <div>
             <label htmlFor="model" className="block text-xs font-medium text-ink mb-1.5">Model</label>
-            <Input id="model" value={provModel} onChange={(e) => setProvModel(e.target.value)} />
+            <Input id="model" list={editingProvider?.type === 'OLLAMA' ? 'local-models' : undefined}
+              value={provModel} onChange={(e) => setProvModel(e.target.value)} />
+            {editingProvider?.type === 'OLLAMA' && (
+              <datalist id="local-models">
+                {['qwen3', 'deepseek-r1', 'llama3.3', 'mistral-small', 'gemma3'].map(tag => <option key={tag} value={tag} />)}
+              </datalist>
+            )}
           </div>
           {editingProvider?.type === 'AZURE_OPENAI' && (
             <label className="block text-xs text-ink">Azure deployment name
