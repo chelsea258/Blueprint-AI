@@ -6,6 +6,18 @@ import { generateTotpCode } from '../lib/crypto.js';
 
 const app = createApp();
 
+it('handles credentialed login preflight from the Vercel frontend', async () => {
+  const origin = 'https://blueprint-ai-amber.vercel.app';
+  await request(app)
+    .options('/api/v1/auth/login')
+    .set('Origin', origin)
+    .set('Access-Control-Request-Method', 'POST')
+    .set('Access-Control-Request-Headers', 'content-type,authorization')
+    .expect('Access-Control-Allow-Origin', origin)
+    .expect('Access-Control-Allow-Credentials', 'true')
+    .expect(204);
+});
+
 describe('Auth, Sessions, Refresh Rotation & 2FA (TOTP) API', () => {
   beforeEach(() => {
     db.reset();

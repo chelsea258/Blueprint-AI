@@ -27,6 +27,7 @@ export function createApp() {
 
   // ===== Production CORS =====
   const allowedOrigins = [
+    ...config.CLIENT_ORIGIN.split(',').map((origin) => origin.trim().replace(/\/+$/, '')),
     'http://localhost:5173',
     'http://localhost:3000',
     'https://blueprint-ai-amber.vercel.app',
@@ -45,18 +46,13 @@ export function createApp() {
           return callback(null, true);
         }
 
-        console.log('Blocked CORS Origin:', origin);
-
-        return callback(new Error('Not allowed by CORS'));
+        return callback(null, false);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     }),
   );
-
-  // Handle preflight requests
-  app.options('*', cors());
 
   app.use(
     helmet({
@@ -71,7 +67,7 @@ export function createApp() {
   app.use(express.urlencoded({ extended: true }));
 
   // Health
-  app.get('/health', (_req, res) => {
+  app.get(['/', '/health'], (_req, res) => {
     res.json({
       status: 'ok',
       service: 'blueprint-ai-backend',
