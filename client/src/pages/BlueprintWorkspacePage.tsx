@@ -87,7 +87,10 @@ export function BlueprintWorkspacePage() {
   }, [activeSection?.id, activeSection?.version]);
 
   const regenerateMut = useMutation({
-    mutationFn: () => apiRequest<BlueprintWorkspaceData>(`/projects/${projectId}/generate`, { method: 'POST' }),
+    mutationFn: () => apiRequest<BlueprintWorkspaceData>(`/projects/${projectId}/generate`, {
+      method: 'POST', body: JSON.stringify({ provider: workspace?.blueprint?.providerUsed }),
+    }),
+    onError: (err) => addToast({ type: 'error', title: err.message }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['workspace', projectId] });
       qc.invalidateQueries({ queryKey: ['projects'] });

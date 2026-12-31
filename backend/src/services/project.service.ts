@@ -119,7 +119,7 @@ export function getOwnedProject(projectId: string, userId: string, role: Role): 
   return project;
 }
 
-export function createProject(
+export function draftProject(
   userId: string,
   input: {
     name: string;
@@ -153,8 +153,16 @@ export function createProject(
     createdAt: now,
     updatedAt: now,
   };
+  return project;
+}
+
+export function createProject(userId: string, input: Parameters<typeof draftProject>[1]) {
+  return saveNewProject(draftProject(userId, input));
+}
+
+export function saveNewProject(project: ProjectRecord) {
   db.data.projects.push(project);
-  logActivity(userId, 'project.created', 'project', `Created blueprint project "${project.name}"`, project.id);
+  logActivity(project.ownerId, 'project.created', 'project', `Created blueprint project "${project.name}"`, project.id);
   db.save();
   return project;
 }

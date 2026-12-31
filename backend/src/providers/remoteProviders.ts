@@ -1,3 +1,4 @@
+import { AppError, BadRequestError } from '../lib/errors.js';
 import type { AIProviderType, ReasoningStep } from '../models/types.js';
 import type {
   AIProvider,
@@ -25,7 +26,26 @@ Think systematically before answering:
 
 Never recommend a technology without explicit justification and tradeoffs. Format responses in crisp, structured Markdown with concrete engineering guidance.`;
 
-async function callRemoteCompletion(
+async function callRemoteCompletion(...args: Parameters<typeof requestCompletion>) {
+  const [provider, , cfg, signal] = args;
+  if (provider !== 'OLLAMA' && provider !== 'LM_STUDIO' && !cfg.apiKey) {
+    throw new BadRequestError('Configure the ' + provider + ' API key in Settings > AI Providers.');
+  }
+  if (provider === 'AZURE_OPENAI' && (!cfg.baseUrl || cfg.baseUrl.includes('your-resource') || !cfg.deploymentName)) {
+    throw new BadRequestError('Enter your Azure resource endpoint and deployment name in Settings > AI Providers.');
+  }
+  try {
+    const timeout = AbortSignal.timeout(90000);
+    const result = await requestCompletion(provider, args[1], cfg, signal ? AbortSignal.any([signal, timeout]) : timeout);
+    if (!result.text.trim()) throw new AppError(provider + ' returned no text. Check the model and prompt.', 502);
+    return result;
+  } catch (err) {
+    if (err instanceof AppError || signal?.aborted) throw err;
+    throw new AppError('Cannot reach ' + provider + '. Check the endpoint from the backend server.', 502);
+  }
+}
+
+async function requestCompletion(
   provider: AIProviderType,
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[],
   cfg: ProviderRuntimeConfig,
@@ -36,31 +56,30 @@ async function callRemoteCompletion(
   if (provider === 'OPENAI' || provider === 'AZURE_OPENAI' || provider === 'LM_STUDIO') {
     const baseUrl =
       provider === 'AZURE_OPENAI'
-        ? `${(cfg.baseUrl || '').replace(/\/$/, '')}/openai/deployments/${cfg.deploymentName || model}/chat/completions?api-version=2024-08-01-preview`
+        ? `${(cfg.baseUrl || '').replace(/\/$/, '')}/openai/v1/chat/completions`
         : provider === 'LM_STUDIO'
           ? `${(cfg.baseUrl || 'http://localhost:1234/v1').replace(/\/$/, '')}/chat/completions`
           : `${(cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/$/, '')}/chat/completions`;
 
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (provider === 'AZURE_OPENAI') {
-      headers['api-key'] = cfg.apiKey || '';
+      headers.Authorization = 'Bearer ' + cfg.apiKey;
     } else if (cfg.apiKey) {
       headers.Authorization = `Bearer ${cfg.apiKey}`;
     }
 
     const res = await fetch(baseUrl, {
+      redirect: 'error',
       method: 'POST',
       headers,
       signal,
       body: JSON.stringify({
-        model,
+        model: provider === 'AZURE_OPENAI' ? cfg.deploymentName : model,
         messages,
-        temperature: 0.35,
       }),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`${provider} API error (${res.status}): ${body.slice(0, 200)}`);
+      throw new AppError(provider + ' returned HTTP ' + res.status + '. Check credentials, quota and model in AI Providers.', 502);
     }
     const data = (await res.json()) as any;
     return {
@@ -77,6 +96,7 @@ async function callRemoteCompletion(
       .filter((m) => m.role !== 'system')
       .map((m) => ({ role: m.role, content: m.content }));
     const res = await fetch(`${(cfg.baseUrl || 'https://api.anthropic.com').replace(/\/$/, '')}/v1/messages`, {
+      redirect: 'error',
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -92,8 +112,7 @@ async function callRemoteCompletion(
       }),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Anthropic API error (${res.status}): ${body.slice(0, 200)}`);
+      throw new AppError(provider + ' returned HTTP ' + res.status + '. Check credentials, quota and model in AI Providers.', 502);
     }
     const data = (await res.json()) as any;
     return {
@@ -105,7 +124,7 @@ async function callRemoteCompletion(
   }
 
   if (provider === 'GEMINI') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(cfg.apiKey || '')}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const contents = messages
       .filter((m) => m.role !== 'system')
       .map((m) => ({
@@ -114,8 +133,9 @@ async function callRemoteCompletion(
       }));
     const systemText = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
     const res = await fetch(url, {
+      redirect: 'error',
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.apiKey || '' },
       signal,
       body: JSON.stringify({
         systemInstruction: systemText ? { parts: [{ text: systemText }] } : undefined,
@@ -124,8 +144,7 @@ async function callRemoteCompletion(
       }),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Gemini API error (${res.status}): ${body.slice(0, 200)}`);
+      throw new AppError(provider + ' returned HTTP ' + res.status + '. Check credentials, quota and model in AI Providers.', 502);
     }
     const data = (await res.json()) as any;
     return {
@@ -138,6 +157,7 @@ async function callRemoteCompletion(
 
   // OLLAMA
   const res = await fetch(`${(cfg.baseUrl || 'http://localhost:11434').replace(/\/$/, '')}/api/chat`, {
+      redirect: 'error',
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
@@ -148,8 +168,7 @@ async function callRemoteCompletion(
     }),
   });
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Ollama API error (${res.status}): ${body.slice(0, 200)}`);
+    throw new AppError(provider + ' returned HTTP ' + res.status + '. Check credentials, quota and model in AI Providers.', 502);
   }
   const data = (await res.json()) as any;
   return {
@@ -163,8 +182,8 @@ async function callRemoteCompletion(
 function getDefaultModel(provider: AIProviderType): string {
   switch (provider) {
     case 'OPENAI': return 'gpt-4o-mini';
-    case 'ANTHROPIC': return 'claude-3-5-sonnet-latest';
-    case 'GEMINI': return 'gemini-2.0-flash';
+    case 'ANTHROPIC': return 'claude-sonnet-4-6';
+    case 'GEMINI': return 'gemini-3.5-flash';
     case 'AZURE_OPENAI': return 'gpt-4o';
     case 'OLLAMA': return 'llama3.1';
     case 'LM_STUDIO': return 'local-model';
@@ -182,14 +201,6 @@ export function createRemoteProvider(type: Exclude<AIProviderType, 'OFFLINE'>, d
     defaultModel,
 
     async generateChatResponse(input: ChatGenerationInput, cfg: ProviderRuntimeConfig): Promise<ChatGenerationResult> {
-      if (requiresKey && !cfg.apiKey) {
-        const fallback = await offlineRuleEngine.generateChatResponse(input, cfg);
-        return {
-          ...fallback,
-          content: `> **Provider Notice:** ${displayName} API key is not configured. Using the built-in Offline Solution Architect Rule Engine instead.\n\n${fallback.content}`,
-        };
-      }
-
       const systemMessages: { role: 'system'; content: string }[] = [
         {
           role: 'system',
@@ -234,27 +245,18 @@ export function createRemoteProvider(type: Exclude<AIProviderType, 'OFFLINE'>, d
       // Structured 17-section blueprints use deterministic schema validation backed by the architect engine;
       // when a remote provider key is configured, we enrich the executive summary & reasoning with the live LLM.
       const bundle = await offlineRuleEngine.generateBlueprint(project, cfg);
-      if (requiresKey && !cfg.apiKey) {
-        return bundle;
-      }
-      try {
-        const res = await callRemoteCompletion(
-          type,
-          [
-            { role: 'system', content: SYSTEM_ARCHITECT_PROMPT },
-            {
-              role: 'user',
-              content: `Provide a crisp 2-paragraph senior architectural executive assessment for "${project.name}" (${project.domain}): ${project.ideaPrompt}. Include key tradeoff justification and risk callout.`,
-            },
-          ],
-          cfg,
-        );
-        if (res.text.trim()) {
-          bundle.sections[0].content = `${res.text.trim()}\n\n---\n\n${bundle.sections[0].content}`;
-        }
-      } catch {
-        // Keep deterministic engineering bundle intact if remote call fails
-      }
+      const res = await callRemoteCompletion(
+        type,
+        [
+          { role: 'system', content: SYSTEM_ARCHITECT_PROMPT },
+          {
+            role: 'user',
+            content: `Provide a crisp 2-paragraph senior architectural executive assessment for "${project.name}" (${project.domain}): ${project.ideaPrompt}. Include key tradeoff justification and risk callout.`,
+          },
+        ],
+        cfg,
+      );
+      bundle.sections[0].content = res.text.trim() + '\n\n---\n\n' + bundle.sections[0].content;
       return bundle;
     },
 

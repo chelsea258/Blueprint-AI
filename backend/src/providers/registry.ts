@@ -1,4 +1,5 @@
 import type { AIProviderType } from '../models/types.js';
+import { BadRequestError } from '../lib/errors.js';
 import { config } from '../lib/config.js';
 import { decryptSecret } from '../lib/crypto.js';
 import { db } from '../lib/dataStore.js';
@@ -45,7 +46,7 @@ export const PROVIDER_CATALOG: {
   {
     type: 'ANTHROPIC',
     displayName: 'Anthropic',
-    description: 'Claude 3.5 Sonnet for nuanced system design reviews and tradeoff analysis.',
+    description: 'Claude for nuanced system design reviews and tradeoff analysis.',
     defaultModel: config.ANTHROPIC_MODEL,
     requiresApiKey: true,
     supportsBaseUrl: true,
@@ -54,7 +55,7 @@ export const PROVIDER_CATALOG: {
   {
     type: 'GEMINI',
     displayName: 'Google Gemini',
-    description: 'Gemini 2.0 Flash / Pro for fast structured analysis and large context sessions.',
+    description: 'Gemini for fast structured analysis and large context sessions.',
     defaultModel: config.GEMINI_MODEL,
     requiresApiKey: true,
     supportsBaseUrl: false,
@@ -89,7 +90,8 @@ export const PROVIDER_CATALOG: {
 ];
 
 export function getAIProvider(type: AIProviderType): AIProvider {
-  return providerMap[type] || offlineRuleEngine;
+  if (!Object.hasOwn(providerMap, type)) throw new BadRequestError('Unknown AI provider');
+  return providerMap[type];
 }
 
 export function resolveRuntimeConfig(userId: string, providerType: AIProviderType): ProviderRuntimeConfig {
@@ -112,11 +114,13 @@ export function resolveRuntimeConfig(userId: string, providerType: AIProviderTyp
   }
 
   const catalog = PROVIDER_CATALOG.find((p) => p.type === providerType);
+  // A shared server credential must only go to the server's configured endpoint.
+  const serverKey = apiKey && !userCfg?.apiKeyEnc;
   return {
     provider: providerType,
     apiKey,
-    baseUrl: userCfg?.baseUrl || catalog?.defaultBaseUrl || null,
+    baseUrl: (!serverKey && userCfg?.baseUrl) || catalog?.defaultBaseUrl || null,
     model: userCfg?.model || catalog?.defaultModel || null,
-    deploymentName: userCfg?.deploymentName || config.AZURE_OPENAI_DEPLOYMENT || null,
+    deploymentName: providerType === 'AZURE_OPENAI' ? userCfg?.deploymentName || config.AZURE_OPENAI_DEPLOYMENT || null : null,
   };
 }

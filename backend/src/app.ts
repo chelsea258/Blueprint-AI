@@ -71,6 +71,7 @@ export function createApp() {
     res.json({
       status: 'ok',
       service: 'blueprint-ai-backend',
+      revision: process.env.RENDER_GIT_COMMIT?.slice(0, 8),
       version: '1.0.0',
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),

@@ -29,13 +29,13 @@ export function listProjectsHandler(req: Request, res: Response) {
 }
 
 export async function createProjectHandler(req: Request, res: Response) {
-  const { autoGenerate, ...input } = req.body;
-  const project = createProject(req.auth!.userId, input);
+  const { autoGenerate, provider, ...input } = req.body;
   if (autoGenerate !== false) {
-    const workspace = await generateBlueprintForProject(project.id, req.auth!.userId, req.auth!.role);
+    const workspace = await generateBlueprintForProject(input, req.auth!.userId, req.auth!.role, provider);
     res.status(201).json(workspace);
     return;
   }
+  const project = createProject(req.auth!.userId, input);
   res.status(201).json({ project });
 }
 

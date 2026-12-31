@@ -45,7 +45,7 @@ export async function streamSessionHandler(req: Request, res: Response) {
   res.flushHeaders?.();
 
   const abortController = new AbortController();
-  req.on('close', () => {
+  res.on('close', () => {
     abortController.abort();
   });
 

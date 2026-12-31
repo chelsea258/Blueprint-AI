@@ -91,6 +91,7 @@ export const createProjectSchema = z.object({
       deploymentTarget: z.string().max(120).optional(),
     })
     .optional(),
+  provider: z.enum(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO', 'OFFLINE']).optional(),
   autoGenerate: z.boolean().optional().default(true),
 });
 

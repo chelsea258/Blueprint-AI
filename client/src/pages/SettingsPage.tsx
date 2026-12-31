@@ -62,6 +62,7 @@ export function SettingsPage() {
 
   // Provider edit modal
   const [editingProvider, setEditingProvider] = useState<ProviderConfigView | null>(null);
+  const [deploymentName, setDeploymentName] = useState('');
   const [provKey, setProvKey] = useState('');
   const [provModel, setProvModel] = useState('');
   const [provBaseUrl, setProvBaseUrl] = useState('');
@@ -73,16 +74,18 @@ export function SettingsPage() {
   });
 
   const { data: providersData } = useQuery({
-    queryKey: ['providers'],
+    queryKey: ['providers', user?.id],
     queryFn: () => apiRequest<{ providers: ProviderConfigView[] }>('/settings/providers'),
     enabled: tab === 'providers',
   });
 
   const profileMut = useMutation({
+    onError: (err) => addToast({ type: 'error', title: err.message }),
     mutationFn: (body: Record<string, unknown>) =>
       apiRequest<{ user: SafeUser }>('/auth/profile', { method: 'PATCH', body: JSON.stringify(body) }),
     onSuccess: (res) => {
       setUser(res.user);
+      qc.invalidateQueries({ queryKey: ['providers'] });
       addToast({ type: 'success', title: 'Preferences saved' });
     },
   });
@@ -155,6 +158,7 @@ export function SettingsPage() {
   });
 
   const saveProviderMut = useMutation({
+    onError: (err) => addToast({ type: 'error', title: err.message }),
     mutationFn: () =>
       apiRequest('/settings/providers', {
         method: 'PUT',
@@ -163,6 +167,7 @@ export function SettingsPage() {
           apiKey: provKey.trim() || undefined,
           model: provModel.trim() || undefined,
           baseUrl: provBaseUrl.trim() || undefined,
+          deploymentName: editingProvider!.type === 'AZURE_OPENAI' ? deploymentName.trim() : undefined,
           isEnabled: true,
         }),
       }),
@@ -175,6 +180,7 @@ export function SettingsPage() {
   });
 
   const testProviderMut = useMutation({
+    onError: (err) => addToast({ type: 'error', title: err.message }),
     mutationFn: (type: AIProviderType) =>
       apiRequest<{ ok: boolean; latencyMs: number; message: string }>(`/settings/providers/${type}/test`, { method: 'POST' }),
     onSuccess: (res) => {
@@ -410,6 +416,7 @@ export function SettingsPage() {
         {/* AI PROVIDERS */}
         {tab === 'providers' && (
           <div className="grid md:grid-cols-2 gap-4">
+            <p className="md:col-span-2 text-sm text-muted">Configure a provider, test the connection, then set your default. Ollama and LM Studio must be reachable from the backend. On Render, localhost points to Render.</p>
             {(providersData?.providers || []).map((p) => (
               <Card key={p.type} className="p-5 flex flex-col justify-between">
                 <div>
@@ -421,7 +428,7 @@ export function SettingsPage() {
                     {p.isDefault ? (
                       <Badge tone="success">Active default</Badge>
                     ) : p.hasApiKey ? (
-                      <Badge tone="primary">Key stored</Badge>
+                      <Badge tone="primary">{p.maskedApiKey ? 'Key stored' : 'Server key'}</Badge>
                     ) : (
                       <Badge tone="neutral">{p.requiresApiKey ? 'Needs key' : 'Local'}</Badge>
                     )}
@@ -439,7 +446,6 @@ export function SettingsPage() {
                       variant="dark"
                       onClick={() => {
                         profileMut.mutate({ preferredProvider: p.type });
-                        qc.invalidateQueries({ queryKey: ['providers'] });
                       }}
                     >
                       Set Default
@@ -450,6 +456,7 @@ export function SettingsPage() {
                     variant="secondary"
                     onClick={() => {
                       setEditingProvider(p);
+                      setDeploymentName(p.deploymentName);
                       setProvModel(p.model);
                       setProvBaseUrl(p.baseUrl);
                       setProvKey('');
@@ -585,6 +592,11 @@ export function SettingsPage() {
             <label className="block text-xs font-medium text-ink mb-1.5">Model</label>
             <Input value={provModel} onChange={(e) => setProvModel(e.target.value)} />
           </div>
+          {editingProvider?.type === 'AZURE_OPENAI' && (
+            <label className="block text-xs text-ink">Azure deployment name
+              <Input value={deploymentName} onChange={(e) => setDeploymentName(e.target.value)} />
+            </label>
+          )}
           {editingProvider?.supportsBaseUrl && (
             <div>
               <label className="block text-xs font-medium text-ink mb-1.5">Base URL</label>

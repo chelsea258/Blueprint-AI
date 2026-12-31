@@ -10,6 +10,7 @@ export function listProviderConfigs(userId: string) {
     const existing = db.data.providerConfigs.find(
       (c) => c.userId === userId && c.provider === meta.type,
     );
+    const runtime = resolveRuntimeConfig(userId, meta.type);
     let maskedKey: string | null = null;
     if (existing?.apiKeyEnc) {
       try {
@@ -21,12 +22,12 @@ export function listProviderConfigs(userId: string) {
     return {
       ...meta,
       isDefault: (user?.preferredProvider || 'OFFLINE') === meta.type,
-      isEnabled: meta.type === 'OFFLINE' ? true : Boolean(existing?.isEnabled),
-      hasApiKey: Boolean(existing?.apiKeyEnc),
+      isEnabled: meta.type === 'OFFLINE' || (existing?.isEnabled !== false && (!meta.requiresApiKey || Boolean(runtime.apiKey))),
+      hasApiKey: Boolean(runtime.apiKey),
       maskedApiKey: maskedKey,
-      baseUrl: existing?.baseUrl || meta.defaultBaseUrl || '',
+      baseUrl: runtime.baseUrl || '',
       model: existing?.model || meta.defaultModel,
-      deploymentName: existing?.deploymentName || '',
+      deploymentName: runtime.deploymentName || '',
       lastTestedAt: existing?.lastTestedAt || null,
       lastTestStatus: existing?.lastTestStatus || null,
     };

@@ -6,7 +6,7 @@ import { getAIProvider, resolveRuntimeConfig } from '../providers/registry.js';
 import { enqueueJob } from '../jobs/queue.js';
 import type { AIProviderType, Role } from '../models/types.js';
 import { createNotification, logActivity } from './activity.service.js';
-import { getOwnedProject } from './project.service.js';
+import { draftProject, getOwnedProject, saveNewProject } from './project.service.js';
 
 export function getBlueprintWorkspace(projectId: string, userId: string, role: Role) {
   const project = getOwnedProject(projectId, userId, role);
@@ -51,12 +51,12 @@ export function getBlueprintWorkspace(projectId: string, userId: string, role: R
 }
 
 export async function generateBlueprintForProject(
-  projectId: string,
+  projectId: string | Parameters<typeof draftProject>[1],
   userId: string,
   role: Role,
   requestedProvider?: AIProviderType,
 ) {
-  const project = getOwnedProject(projectId, userId, role);
+  const project = typeof projectId === 'string' ? getOwnedProject(projectId, userId, role) : draftProject(userId, projectId);
   const user = db.data.users.find((u) => u.id === userId);
   const providerType = requestedProvider || user?.preferredProvider || 'OFFLINE';
   const provider = getAIProvider(providerType);
@@ -86,6 +86,8 @@ export async function generateBlueprintForProject(
   }
 
   const now = new Date().toISOString();
+
+  if (typeof projectId !== 'string') saveNewProject(project);
 
   // Upsert requirements
   db.data.requirementSets = db.data.requirementSets.filter((r) => r.projectId !== project.id);
@@ -144,7 +146,7 @@ export async function generateBlueprintForProject(
     blueprintId: blueprint.id,
     version: blueprint.version,
     sectionNo: null,
-    note: `Full 17-section blueprint generated via ${provider.displayName}`,
+    note: `Blueprint with executive assessment by ${provider.displayName}`,
     snapshot: { sectionsCount: bundle.sections.length },
     createdById: userId,
     createdAt: now,
