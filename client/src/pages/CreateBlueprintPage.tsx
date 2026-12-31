@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { AppLayout } from '@/layouts/AppLayout';
 import { Button, Card, Input, Textarea } from '@/components/ui';
 import { apiRequest, ApiError } from '@/services/api';
 import { useUiStore } from '@/store/uiStore';
-import { useAuthStore } from '@/store/authStore';
-import type { AIProviderType, ProviderConfigView } from '@/types';
+import { useProviderChoice } from '@/hooks/useProviderChoice';
+import type { AIProviderType } from '@/types';
 import { DOMAINS } from '@/utils/constants';
 
 export function CreateBlueprintPage() {
@@ -16,12 +16,7 @@ export function CreateBlueprintPage() {
   const qc = useQueryClient();
   const { addToast } = useUiStore();
 
-  const { user } = useAuthStore();
-  const [provider, setProvider] = useState<AIProviderType>(user?.preferredProvider || 'OFFLINE');
-  const providers = useQuery({
-    queryKey: ['providers', user?.id],
-    queryFn: () => apiRequest<{ providers: ProviderConfigView[] }>('/settings/providers'),
-  });
+  const { provider, setProvider, options, unavailable } = useProviderChoice();
 
   const [name, setName] = useState(params.get('name') || '');
   const [domain, setDomain] = useState(params.get('domain') || 'SaaS');
@@ -106,11 +101,12 @@ export function CreateBlueprintPage() {
               <label htmlFor="provider" className="block text-xs font-semibold text-ink mb-1.5">AI provider</label>
               <select id="provider" value={provider} onChange={(e) => setProvider(e.target.value as AIProviderType)}
                 className="w-full h-10 px-3 rounded-xl bg-surface border border-border text-sm text-ink">
-                {providers.data?.providers.map((p) => (
-                  <option key={p.type} value={p.type}>{p.displayName}{p.requiresApiKey && !p.hasApiKey ? ' (needs key)' : ''}</option>
-                )) ?? <option value={provider}>{provider}</option>}
+                {options.length ? options.map((p) => (
+                  <option key={p.type} value={p.type} disabled={!p.isEnabled}>{p.displayName}{p.requiresApiKey && !p.hasApiKey ? ' (needs key)' : ''}</option>
+                )) : <option value={provider}>{provider}</option>}
               </select>
               <p className="mt-2 text-xs text-muted">
+                {unavailable && 'Your default needs setup. Offline is selected. '}
                 The provider writes the executive assessment. The built-in engine creates the structured sections.{' '}
                 <Link className="text-primary underline" to="/settings?tab=providers">Configure providers</Link>
               </p>

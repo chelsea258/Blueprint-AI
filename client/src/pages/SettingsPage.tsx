@@ -157,6 +157,27 @@ export function SettingsPage() {
     },
   });
 
+  const gemini = providersData?.providers.find(p => p.type === 'GEMINI');
+  const [geminiKey, setGeminiKey] = useState('');
+  const enableGemini = useMutation({
+    mutationFn: async () => {
+      await apiRequest('/settings/providers', {
+        method: 'PUT',
+        body: JSON.stringify({
+          provider: 'GEMINI', model: 'gemini-3.5-flash-lite',
+          apiKey: geminiKey.trim() || undefined, isEnabled: true,
+        }),
+      });
+      setGeminiKey('');
+      const result = await apiRequest<{ ok: boolean; message: string }>(
+        '/settings/providers/GEMINI/test', { method: 'POST' },
+      );
+      if (!result.ok) throw new Error(result.message);
+      await profileMut.mutateAsync({ preferredProvider: 'GEMINI' });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['providers'] }),
+  });
+
   const saveProviderMut = useMutation({
     onError: (err) => addToast({ type: 'error', title: err.message }),
     mutationFn: () =>
@@ -416,6 +437,29 @@ export function SettingsPage() {
         {/* AI PROVIDERS */}
         {tab === 'providers' && (
           <div className="grid md:grid-cols-2 gap-4">
+            <Card className="md:col-span-2 p-5 space-y-3">
+              <h3 className="font-semibold text-ink">Free options</h3>
+              <p className="text-sm text-muted">
+                Offline works immediately without a key. For Gemini 3.5 Flash-Lite, use a{' '}
+                <a className="underline text-primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio key</a>{' '}
+                from a free-tier project. Quotas apply. A billing-enabled project can incur charges, including for the connection test.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input type="password" autoComplete="off" aria-label="Gemini API key"
+                  placeholder={gemini?.hasApiKey ? 'Leave blank to use the configured Gemini key' : 'Paste your free-tier Gemini API key'}
+                  value={geminiKey} onChange={e => setGeminiKey(e.target.value)} />
+                <Button variant="dark" loading={enableGemini.isPending}
+                  disabled={!geminiKey.trim() && !gemini?.hasApiKey}
+                  onClick={() => enableGemini.mutate()}>
+                  Save, test and use Gemini
+                </Button>
+                <Button variant="secondary" disabled={user?.preferredProvider === 'OFFLINE' || enableGemini.isPending}
+                  onClick={() => profileMut.mutate({ preferredProvider: 'OFFLINE' })}>
+                  Use Offline
+                </Button>
+              </div>
+              {enableGemini.error && <p role="alert" className="text-sm text-danger">{enableGemini.error.message}</p>}
+            </Card>
             <p className="md:col-span-2 text-sm text-muted">Configure a provider, test the connection, then set your default. Ollama and LM Studio must be reachable from the backend. On Render, localhost points to Render.</p>
             {(providersData?.providers || []).map((p) => (
               <Card key={p.type} className="p-5 flex flex-col justify-between">
@@ -440,7 +484,7 @@ export function SettingsPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2 mt-5 pt-3 border-t border-border">
-                  {!p.isDefault && (
+                  {!p.isDefault && p.isEnabled && (
                     <Button
                       size="sm"
                       variant="dark"

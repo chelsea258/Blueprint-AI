@@ -23,15 +23,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUiStore } from '@/store/uiStore';
 import type { AIProviderType, ReasoningStep, SessionMessage, SessionSummary } from '@/types';
 
-const PROVIDERS: AIProviderType[] = [
-  'OFFLINE',
-  'OPENAI',
-  'ANTHROPIC',
-  'GEMINI',
-  'AZURE_OPENAI',
-  'OLLAMA',
-  'LM_STUDIO',
-];
+import { useProviderChoice } from '@/hooks/useProviderChoice';
 
 function ReasoningTraceDrawer({ trace }: { trace: ReasoningStep[] }) {
   const [open, setOpen] = useState(false);
@@ -78,7 +70,7 @@ export function SessionsPage() {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState('');
-  const [provider, setProvider] = useState<AIProviderType>(user?.preferredProvider || 'OFFLINE');
+  const { provider, setProvider, options, unavailable } = useProviderChoice();
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState('');
   const abortRef = useRef<AbortController | null>(null);
@@ -280,11 +272,18 @@ export function SessionsPage() {
                   onChange={(e) => setProvider(e.target.value as AIProviderType)}
                   className="h-8 px-2.5 text-xs rounded-lg bg-canvas border border-border text-ink"
                 >
-                  {PROVIDERS.map((p) => (
-                    <option key={p} value={p}>Provider: {p}</option>
-                  ))}
+                  {options.length ? options.map((p) => (
+                    <option key={p.type} value={p.type} disabled={!p.isEnabled}>
+                      {p.type === 'OFFLINE' ? 'Offline (free)' : p.displayName}{!p.isEnabled && ' (needs setup)'}
+                    </option>
+                  )) : <option value={provider}>{provider}</option>}
                 </select>
               </div>
+              {unavailable && (
+                <p className="px-5 py-2 text-xs text-muted">Your default needs setup. Offline is selected.{' '}
+                  <a className="underline" href="/settings?tab=providers">Set up Gemini</a>
+                </p>
+              )}
 
               <div className="flex-1 overflow-y-auto p-5 space-y-5">
                 {messages.map((m) => (
