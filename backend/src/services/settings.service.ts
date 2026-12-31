@@ -4,13 +4,16 @@ import { decryptSecret, encryptSecret, maskApiKey } from '../lib/crypto.js';
 import { PROVIDER_CATALOG, getAIProvider, resolveRuntimeConfig } from '../providers/registry.js';
 import type { AIProviderType } from '../models/types.js';
 
-export function listProviderConfigs(userId: string) {
+export function listProviderConfigs(userId: string, sessionId?: string) {
   const user = db.data.users.find((u) => u.id === userId);
   return PROVIDER_CATALOG.map((meta) => {
     const existing = db.data.providerConfigs.find(
       (c) => c.userId === userId && c.provider === meta.type,
     );
-    const runtime = resolveRuntimeConfig(userId, meta.type);
+    const runtime = resolveRuntimeConfig(userId, meta.type, sessionId);
+    const localOnly = process.env.RENDER === 'true' &&
+      (meta.type === 'LM_STUDIO' || meta.type === 'OLLAMA') &&
+      /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(runtime.baseUrl || '');
     let maskedKey: string | null = null;
     if (existing?.apiKeyEnc) {
       try {
@@ -22,7 +25,7 @@ export function listProviderConfigs(userId: string) {
     return {
       ...meta,
       isDefault: (user?.preferredProvider || 'OFFLINE') === meta.type,
-      isEnabled: meta.type === 'OFFLINE' || (existing?.isEnabled !== false && (!meta.requiresApiKey || Boolean(runtime.apiKey))),
+      isEnabled: meta.type === 'OFFLINE' || (!localOnly && existing?.isEnabled !== false && (!meta.requiresApiKey || Boolean(runtime.apiKey))),
       hasApiKey: Boolean(runtime.apiKey),
       maskedApiKey: maskedKey,
       baseUrl: runtime.baseUrl || '',

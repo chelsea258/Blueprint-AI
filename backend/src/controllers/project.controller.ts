@@ -31,7 +31,7 @@ export function listProjectsHandler(req: Request, res: Response) {
 export async function createProjectHandler(req: Request, res: Response) {
   const { autoGenerate, provider, ...input } = req.body;
   if (autoGenerate !== false) {
-    const workspace = await generateBlueprintForProject(input, req.auth!.userId, req.auth!.role, provider);
+    const workspace = await generateBlueprintForProject(input, req.auth!.userId, req.auth!.role, provider, req.auth!.sessionId);
     res.status(201).json(workspace);
     return;
   }
@@ -60,6 +60,7 @@ export async function generateBlueprintHandler(req: Request, res: Response) {
     req.auth!.userId,
     req.auth!.role,
     req.body?.provider,
+    req.auth!.sessionId,
   );
   res.json(workspace);
 }

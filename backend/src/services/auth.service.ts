@@ -1,3 +1,4 @@
+import { revokeSession } from '../providers/registry.js';
 import bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 import { db, toSafeUser } from '../lib/dataStore.js';
@@ -382,7 +383,7 @@ export async function refreshAccessToken(rawRefreshToken: string, meta: RequestM
   // Reuse detection
   if (existing.revokedAt) {
     const session = db.data.sessions.find((s) => s.id === existing.sessionId);
-    if (session) session.isRevoked = true;
+    if (session) revokeSession(session);
     db.save();
     logAudit(existing.userId, 'auth.refresh_reuse_detected', 'failure', meta.ipAddress, meta.userAgent);
     throw new UnauthorizedError('Refresh token already rotated. Please sign in again.');
@@ -436,7 +437,7 @@ export async function refreshAccessToken(rawRefreshToken: string, meta: RequestM
 export function logoutSession(userId: string, sessionId: string) {
   const session = db.data.sessions.find((s) => s.id === sessionId && s.userId === userId);
   if (session) {
-    session.isRevoked = true;
+    revokeSession(session);
   }
   const now = new Date().toISOString();
   for (const rt of db.data.refreshTokens) {
@@ -453,7 +454,7 @@ export function logoutEverywhere(userId: string) {
   let revokedCount = 0;
   for (const s of db.data.sessions) {
     if (s.userId === userId && !s.isRevoked) {
-      s.isRevoked = true;
+      revokeSession(s);
       revokedCount++;
     }
   }
@@ -480,7 +481,7 @@ export function listUserSessions(userId: string, currentSessionId: string) {
 export function revokeUserSession(userId: string, targetSessionId: string) {
   const session = db.data.sessions.find((s) => s.id === targetSessionId && s.userId === userId);
   if (!session) throw new NotFoundError('Session not found');
-  session.isRevoked = true;
+  revokeSession(session);
   const now = new Date().toISOString();
   for (const rt of db.data.refreshTokens) {
     if (rt.sessionId === targetSessionId && !rt.revokedAt) {

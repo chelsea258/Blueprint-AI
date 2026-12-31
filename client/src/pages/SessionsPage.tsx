@@ -70,7 +70,7 @@ export function SessionsPage() {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState('');
-  const { provider, setProvider, options, unavailable, canConfigure } = useProviderChoice();
+  const { provider, setProvider, options, unavailable } = useProviderChoice();
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState('');
   const abortRef = useRef<AbortController | null>(null);
@@ -279,9 +279,9 @@ export function SessionsPage() {
                   )) : <option value={provider}>{provider}</option>}
                 </select>
               </div>
-              {unavailable && (
-                <p className="px-5 py-2 text-xs text-muted">Your default needs setup. Offline is selected.{' '}
-                  {canConfigure ? <a className="underline" href="/settings?tab=providers">Set up Gemini</a> : 'Contact an administrator for provider setup.'}
+              {(unavailable || options.some(p => p.type === 'GEMINI' && !p.hasApiKey)) && (
+                <p className="px-5 py-2 text-xs text-muted">{unavailable && 'Your default needs setup. Offline is selected.'}{' '}
+                  <a className="underline" href="/settings?tab=free-ai">Set up Gemini</a>
                 </p>
               )}
 

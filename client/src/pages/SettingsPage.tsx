@@ -22,7 +22,7 @@ import { useUiStore } from '@/store/uiStore';
 import { formatRelativeDate } from '@/utils/cn';
 import type { AIProviderType, ExportFormat, ProviderConfigView, SafeUser } from '@/types';
 
-type Tab = 'profile' | 'security' | 'providers' | 'exports' | 'appearance';
+type Tab = 'free-ai' | 'profile' | 'security' | 'providers' | 'exports' | 'appearance';
 
 export function SettingsPage() {
   const [params, setParams] = useSearchParams();
@@ -157,23 +157,14 @@ export function SettingsPage() {
     },
   });
 
-  const gemini = providersData?.providers.find(p => p.type === 'GEMINI');
   const [geminiKey, setGeminiKey] = useState('');
-  const enableGemini = useMutation({
-    mutationFn: async () => {
-      await apiRequest('/settings/providers', {
-        method: 'PUT',
-        body: JSON.stringify({
-          provider: 'GEMINI', model: 'gemini-3.5-flash-lite',
-          apiKey: geminiKey.trim() || undefined, isEnabled: true,
-        }),
-      });
+  const personalAI = useMutation({
+    mutationFn: async (useGemini: boolean) => {
+      await apiRequest('/settings/personal-gemini', useGemini
+        ? { method: 'PUT', body: JSON.stringify({ apiKey: geminiKey.trim() }) }
+        : { method: 'DELETE' });
       setGeminiKey('');
-      const result = await apiRequest<{ ok: boolean; message: string }>(
-        '/settings/providers/GEMINI/test', { method: 'POST' },
-      );
-      if (!result.ok) throw new Error(result.message);
-      await profileMut.mutateAsync({ preferredProvider: 'GEMINI' });
+      await profileMut.mutateAsync({ preferredProvider: useGemini ? 'GEMINI' : 'OFFLINE' });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['providers'] }),
   });
@@ -216,6 +207,7 @@ export function SettingsPage() {
 
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'profile', label: 'Profile', icon: User },
+    { id: 'free-ai', label: 'Free AI', icon: Cpu },
     { id: 'security', label: 'Security & 2FA', icon: ShieldCheck },
     ...(user?.role === 'ADMIN' ? [{ id: 'providers' as const, label: 'AI Providers', icon: Cpu }] : []),
     { id: 'exports', label: 'Exports', icon: Download },
@@ -434,33 +426,35 @@ export function SettingsPage() {
           </div>
         )}
 
+        {tab === 'free-ai' && (
+          <Card className="p-6 max-w-2xl space-y-4">
+            <h2 className="font-semibold text-ink">Free AI options</h2>
+            <p className="text-sm text-muted">Offline works without an API key. Choosing it also disconnects your personal Gemini key from this session.</p>
+            <Button variant="secondary" disabled={personalAI.isPending} onClick={() => personalAI.mutate(false)}>
+              Use Offline
+            </Button>
+            <h3 className="font-semibold text-ink">Gemini 3.5 Flash-Lite</h3>
+            <p className="text-sm text-muted">
+              Get a <a className="underline text-primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio key</a> from a free-tier project.
+              Quotas apply. A billing-enabled project can incur charges, including for the connection test.
+            </p>
+            <p className="text-sm text-muted">
+              Your key stays in server memory for this sign-in. Reconnect after signing out or a server restart.
+              Gemini sends your prompts and relevant project details to Google.
+            </p>
+            <Input type="password" autoComplete="off" aria-label="Personal Gemini API key"
+              placeholder="Paste your Gemini key" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} />
+            <Button variant="dark" loading={personalAI.isPending} disabled={!geminiKey.trim()}
+              onClick={() => personalAI.mutate(true)}>Test and use Gemini</Button>
+            {personalAI.error && <p role="alert" className="text-sm text-danger">{personalAI.error.message}</p>}
+            {personalAI.isSuccess && <p role="status">{personalAI.variables ? 'Gemini connected for this session.' : 'Offline selected.'}</p>}
+          </Card>
+        )}
+
         {/* AI PROVIDERS */}
         {tab === 'providers' && user?.role !== 'ADMIN' && <p>403 Forbidden. Administrator access required.</p>}
         {tab === 'providers' && user?.role === 'ADMIN' && (
           <div className="grid md:grid-cols-2 gap-4">
-            <Card className="md:col-span-2 p-5 space-y-3">
-              <h3 className="font-semibold text-ink">Free options</h3>
-              <p className="text-sm text-muted">
-                Offline works immediately without a key. For Gemini 3.5 Flash-Lite, use a{' '}
-                <a className="underline text-primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio key</a>{' '}
-                from a free-tier project. Quotas apply. A billing-enabled project can incur charges, including for the connection test.
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input type="password" autoComplete="off" aria-label="Gemini API key"
-                  placeholder={gemini?.hasApiKey ? 'Leave blank to use the configured Gemini key' : 'Paste your free-tier Gemini API key'}
-                  value={geminiKey} onChange={e => setGeminiKey(e.target.value)} />
-                <Button variant="dark" loading={enableGemini.isPending}
-                  disabled={!geminiKey.trim() && !gemini?.hasApiKey}
-                  onClick={() => enableGemini.mutate()}>
-                  Save, test and use Gemini
-                </Button>
-                <Button variant="secondary" disabled={user?.preferredProvider === 'OFFLINE' || enableGemini.isPending}
-                  onClick={() => profileMut.mutate({ preferredProvider: 'OFFLINE' })}>
-                  Use Offline
-                </Button>
-              </div>
-              {enableGemini.error && <p role="alert" className="text-sm text-danger">{enableGemini.error.message}</p>}
-            </Card>
             <p className="md:col-span-2 text-sm text-muted">Configure a provider, test the connection, then set your default. Ollama and LM Studio must be reachable from the backend. On Render, localhost points to Render.</p>
             {(providersData?.providers || []).map((p) => (
               <Card key={p.type} className="p-5 flex flex-col justify-between">

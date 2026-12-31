@@ -54,6 +54,11 @@ When PostgreSQL / Redis are not running locally, `STORAGE_MODE=auto` seamlessly 
    audit events. Suspension revokes current sessions. In Settings > AI Providers,
    saved credentials apply to the administrator's account. Use backend environment
    variables for shared provider keys. Users can select available models.
+   Under Settings > Free AI, any signed-in user can choose Offline or connect
+   a personal Google AI Studio key for Gemini 3.5 Flash-Lite. Personal keys
+   are tested before use, stay in memory for one session, and are cleared
+   on logout or server restart. Use a free-tier project without billing to
+   avoid charges. No administrator credentials are needed for this option.
 
 Startup retires the two original sample logins and revokes their sessions while
 preserving their project records. Review any custom seed addresses separately.

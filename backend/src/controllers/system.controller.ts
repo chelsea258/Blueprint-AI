@@ -6,6 +6,7 @@ import {
   testProviderConnection,
   upsertProviderConfig,
 } from '../services/settings.service.js';
+import { getAIProvider, personalModel, setSessionGeminiKey } from '../providers/registry.js';
 import { BadRequestError } from '../lib/errors.js';
 import { getAdminOverview, setUserSuspension } from '../services/admin.service.js';
 import type { AIProviderType } from '../models/types.js';
@@ -16,8 +17,24 @@ export function setSuspensionHandler(req: Request, res: Response) {
   res.sendStatus(204);
 }
 
+export async function personalGeminiHandler(req: Request, res: Response) {
+  const { userId, sessionId } = req.auth!;
+  if (req.method === 'DELETE') {
+    setSessionGeminiKey(userId, sessionId);
+    return res.sendStatus(204);
+  }
+  const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
+  if (!apiKey || apiKey.length > 500) throw new BadRequestError('Enter a valid Gemini API key.');
+  const result = await getAIProvider('GEMINI').testConnection({
+    provider: 'GEMINI', apiKey, model: personalModel,
+  });
+  if (!result.ok) throw new BadRequestError(result.message);
+  setSessionGeminiKey(userId, sessionId, apiKey);
+  res.sendStatus(204);
+}
+
 export function listProviderOptionsHandler(req: Request, res: Response) {
-  const providers = listProviderConfigs(req.auth!.userId).map(
+  const providers = listProviderConfigs(req.auth!.userId, req.auth!.sessionId).map(
     ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }) =>
       ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }),
   );

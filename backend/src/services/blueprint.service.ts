@@ -55,12 +55,13 @@ export async function generateBlueprintForProject(
   userId: string,
   role: Role,
   requestedProvider?: AIProviderType,
+  loginSessionId?: string,
 ) {
   const project = typeof projectId === 'string' ? getOwnedProject(projectId, userId, role) : draftProject(userId, projectId);
   const user = db.data.users.find((u) => u.id === userId);
   const providerType = requestedProvider || user?.preferredProvider || 'OFFLINE';
   const provider = getAIProvider(providerType);
-  const runtimeCfg = resolveRuntimeConfig(userId, providerType);
+  const runtimeCfg = resolveRuntimeConfig(userId, providerType, loginSessionId);
 
   const startedAt = Date.now();
   const { result: bundle } = await enqueueJob(

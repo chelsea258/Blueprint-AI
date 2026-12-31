@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../app.js';
 import { config } from '../lib/config.js';
 import { db } from '../lib/dataStore.js';
 import { getAIProvider, resolveRuntimeConfig } from '../providers/registry.js';
@@ -6,11 +8,52 @@ import { listProviderConfigs, upsertProviderConfig } from '../services/settings.
 import { generateBlueprintForProject } from '../services/blueprint.service.js';
 
 const key = config.OPENAI_API_KEY;
+const geminiKey = config.GEMINI_API_KEY;
 const project = { name: 'Planner', domain: 'SaaS', ideaPrompt: 'Plan weekly tasks for teams' };
 beforeEach(() => db.reset());
 afterEach(() => {
   config.OPENAI_API_KEY = key;
+  config.GEMINI_API_KEY = geminiKey;
   vi.unstubAllGlobals();
+});
+
+it('allows a regular user to connect Gemini for just one session without saving the key', async () => {
+  config.GEMINI_API_KEY = undefined;
+  const app = createApp();
+  const credentials = { email: 'member@example.com', password: 'TestPassword777' };
+  const first = await request(app).post('/api/v1/auth/register').send({ name: 'Test Member', ...credentials }).expect(201);
+  const second = await request(app).post('/api/v1/auth/login').send(credentials).expect(200);
+  const auth = 'Bearer ' + first.body.accessToken;
+  const endpoint = '/api/v1/settings/personal-gemini';
+  const options = async (token: string) => {
+    const response = await request(app).get('/api/v1/settings/provider-options').set('Authorization', token).expect(200);
+    return response.body.providers.find((p: { type: string }) => p.type === 'GEMINI').isEnabled;
+  };
+  const remote = vi.fn(async (url: string, init: RequestInit) => {
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
+    if (new Headers(init.headers).get('x-goog-api-key') !== 'test-personal-secret') return new Response('', { status: 403 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'Remote reply' }] } }] });
+  });
+  vi.stubGlobal('fetch', remote);
+  const connect = (apiKey: string) => request(app).put(endpoint).set('Authorization', auth)
+    .send({ apiKey, baseUrl: 'https://example.org', model: 'other' });
+  await connect('wrong').expect(400);
+  expect(await options(auth)).toBe(false);
+  await connect('test-personal-secret').expect(204);
+  expect(await options(auth)).toBe(true);
+  expect(await options('Bearer ' + second.body.accessToken)).toBe(false);
+  await request(app).get('/api/v1/settings/providers').set('Authorization', auth).expect(403);
+  const chat = await request(app).post('/api/v1/sessions').set('Authorization', auth)
+    .send({ title: 'Test session', provider: 'GEMINI' }).expect(201);
+  const stream = await request(app).post('/api/v1/sessions/' + chat.body.session.id + '/stream')
+    .set('Authorization', auth).send({ content: 'Hello', provider: 'GEMINI' }).expect(200);
+  expect(stream.text).toContain('Remote reply');
+  const blueprint = await request(app).post('/api/v1/projects').set('Authorization', auth)
+    .send({ ...project, provider: 'GEMINI' }).expect(201);
+  expect(blueprint.body.sections[0].content).toContain('Remote reply');
+  expect(JSON.stringify(db.data)).not.toContain('test-personal-secret');
+  await request(app).delete(endpoint).set('Authorization', auth).expect(204);
+  expect(await options(auth)).toBe(false);
 });
 
 it.each(['OPENAI', 'ANTHROPIC', 'GEMINI', 'AZURE_OPENAI', 'OLLAMA', 'LM_STUDIO'] as const)(

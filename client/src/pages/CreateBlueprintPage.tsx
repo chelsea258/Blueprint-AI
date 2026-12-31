@@ -16,7 +16,7 @@ export function CreateBlueprintPage() {
   const qc = useQueryClient();
   const { addToast } = useUiStore();
 
-  const { provider, setProvider, options, unavailable, canConfigure } = useProviderChoice();
+  const { provider, setProvider, options, unavailable } = useProviderChoice();
 
   const [name, setName] = useState(params.get('name') || '');
   const [domain, setDomain] = useState(params.get('domain') || 'SaaS');
@@ -108,7 +108,7 @@ export function CreateBlueprintPage() {
               <p className="mt-2 text-xs text-muted">
                 {unavailable && 'Your default needs setup. Offline is selected. '}
                 The provider writes the executive assessment. The built-in engine creates the structured sections.{' '}
-                {canConfigure ? <Link className="text-primary underline" to="/settings?tab=providers">Configure providers</Link> : 'Contact an administrator for provider setup.'}
+                <Link className="text-primary underline" to="/settings?tab=free-ai">Free AI options</Link>
               </p>
             </div>
 

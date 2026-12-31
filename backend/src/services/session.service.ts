@@ -101,11 +101,12 @@ export async function runStreamingSessionTurn(
   input: { content: string; mode?: 'standard' | 'continue' | 'regenerate'; targetMessageId?: string; provider?: AIProviderType },
   signal: AbortSignal,
   onEvent: (event: string, data: unknown) => void,
+  loginSessionId?: string,
 ) {
   const { session, messages, project } = getSessionWithMessages(sessionId, userId, role);
   const providerType = input.provider || session.providerUsed || 'OFFLINE';
   const provider = getAIProvider(providerType);
-  const runtimeCfg = resolveRuntimeConfig(userId, providerType);
+  const runtimeCfg = resolveRuntimeConfig(userId, providerType, loginSessionId);
   session.providerUsed = providerType;
 
   let userMsg: ArchitectureMessageRecord | null = null;

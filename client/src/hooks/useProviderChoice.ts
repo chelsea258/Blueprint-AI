@@ -15,5 +15,5 @@ export function useProviderChoice() {
   const preferred = choice ?? user?.preferredProvider ?? 'OFFLINE';
   const unavailable = options.some(p => p.type === preferred && !p.isEnabled);
   const provider = unavailable ? 'OFFLINE' : preferred;
-  return { provider, setProvider, options, unavailable, canConfigure: user?.role === 'ADMIN' };
+  return { provider, setProvider, options, unavailable };
 }

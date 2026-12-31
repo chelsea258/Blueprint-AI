@@ -183,7 +183,7 @@ function getDefaultModel(provider: AIProviderType): string {
   switch (provider) {
     case 'OPENAI': return 'gpt-4o-mini';
     case 'ANTHROPIC': return 'claude-sonnet-4-6';
-    case 'GEMINI': return 'gemini-3.5-flash';
+    case 'GEMINI': return 'gemini-3.5-flash-lite';
     case 'AZURE_OPENAI': return 'gpt-4o';
     case 'OLLAMA': return 'llama3.1';
     case 'LM_STUDIO': return 'local-model';

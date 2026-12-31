@@ -62,6 +62,7 @@ export async function streamSessionHandler(req: Request, res: Response) {
       req.body,
       abortController.signal,
       emit,
+      req.auth!.sessionId,
     );
   } catch (err) {
     emit('error', { message: err instanceof Error ? err.message : 'Streaming failed' });

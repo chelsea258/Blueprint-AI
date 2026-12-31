@@ -1,4 +1,4 @@
-import type { AIProviderType } from '../models/types.js';
+import type { AIProviderType, SessionRecord } from '../models/types.js';
 import { BadRequestError } from '../lib/errors.js';
 import { config } from '../lib/config.js';
 import { decryptSecret } from '../lib/crypto.js';
@@ -94,7 +94,29 @@ export function getAIProvider(type: AIProviderType): AIProvider {
   return providerMap[type];
 }
 
-export function resolveRuntimeConfig(userId: string, providerType: AIProviderType): ProviderRuntimeConfig {
+// Personal credentials are scoped to a login session and never serialized to disk.
+const personalKeys = new WeakMap<SessionRecord, string>();
+
+export function revokeSession(session: SessionRecord) {
+  personalKeys.delete(session);
+  session.isRevoked = true;
+}
+
+export const personalModel = 'gemini-3.5-flash-lite';
+
+export function setSessionGeminiKey(userId: string, sessionId: string, key?: string) {
+  const session = db.data.sessions.find(s => s.userId === userId && s.id === sessionId && !s.isRevoked);
+  if (!session) throw new BadRequestError('Please sign in again.');
+  if (key) personalKeys.set(session, key);
+  else personalKeys.delete(session);
+}
+
+export function resolveRuntimeConfig(userId: string, providerType: AIProviderType, sessionId?: string): ProviderRuntimeConfig {
+  if (providerType === 'GEMINI' && sessionId) {
+    const session = db.data.sessions.find(s => s.id === sessionId && s.userId === userId && !s.isRevoked);
+    const key = session && personalKeys.get(session);
+    if (key) return { provider: providerType, apiKey: key, model: personalModel };
+  }
   const userCfg = db.data.providerConfigs.find(
     (c) => c.userId === userId && c.provider === providerType,
   );
