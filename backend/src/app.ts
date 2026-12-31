@@ -13,7 +13,11 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { projectRouter } from './routes/project.routes.js';
 import { sessionRouter } from './routes/session.routes.js';
-import { adminRouter, notificationRouter, settingsRouter } from './routes/system.routes.js';
+import {
+  adminRouter,
+  notificationRouter,
+  settingsRouter,
+} from './routes/system.routes.js';
 import { getQueueStats } from './jobs/queue.js';
 
 export function createApp() {
@@ -21,24 +25,43 @@ export function createApp() {
 
   app.set('trust proxy', 1);
 
-  const allowedOrigins = config.CLIENT_ORIGIN.split(',').map((s) => s.trim());
+  // ===== Production CORS =====
+  const allowedOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://blueprint-ai-amber.vercel.app',
+    'https://blueprint-my2pg8n7b-rufaros-projects-13080bc9.vercel.app',
+  ];
+
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:')) {
-          callback(null, true);
-          return;
+        // Allow Postman/server-to-server requests
+        if (!origin) {
+          return callback(null, true);
         }
-        callback(null, false);
+
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+
+        console.log('Blocked CORS Origin:', origin);
+
+        return callback(new Error('Not allowed by CORS'));
       },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
     }),
   );
+
+  // Handle preflight requests
+  app.options('*', cors());
 
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: false, // Swagger UI & flexible local dev origins
+      contentSecurityPolicy: false,
     }),
   );
 
@@ -47,7 +70,7 @@ export function createApp() {
   app.use(express.json({ limit: '4mb' }));
   app.use(express.urlencoded({ extended: true }));
 
-  // Liveness & Readiness Probes
+  // Health
   app.get('/health', (_req, res) => {
     res.json({
       status: 'ok',
@@ -58,20 +81,25 @@ export function createApp() {
     });
   });
 
+  // Ready
   app.get('/ready', (_req, res) => {
     res.json({
       status: 'ready',
-      storage: isPostgresConnected() ? 'postgresql' : 'local-transactional-json',
-      redis: isRedisConnected() ? 'connected' : 'in-process-fallback',
+      storage: isPostgresConnected()
+        ? 'postgresql'
+        : 'local-transactional-json',
+      redis: isRedisConnected()
+        ? 'connected'
+        : 'in-process-fallback',
       queue: getQueueStats().mode,
     });
   });
 
-  // OpenAPI 3.1 Swagger Docs
+  // Swagger
   app.get('/api/openapi.json', (_req, res) => res.json(openApiSpec));
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
-  // Versioned API v1
+  // API
   app.use('/api/v1', apiLimiter);
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/projects', projectRouter);

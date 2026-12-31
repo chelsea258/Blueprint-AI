@@ -25,9 +25,9 @@
         "includeReasoningTrace": true,
         "companyName": "Blueprint AI Studio"
       },
-      "lastLoginAt": "2026-12-30T21:10:59.215Z",
+      "lastLoginAt": "2026-12-31T11:59:33.398Z",
       "createdAt": "2026-12-30T21:05:35.828Z",
-      "updatedAt": "2026-12-30T21:12:53.719Z"
+      "updatedAt": "2026-12-31T11:59:33.398Z"
     },
     {
       "id": "ffa42ef7-bf7f-47dc-a332-27fd233a25d9",
@@ -131,6 +131,18 @@
       "lastSeenAt": "2026-12-30T21:34:34.807Z",
       "expiresAt": "2027-01-29T21:34:34.807Z",
       "createdAt": "2026-12-30T21:34:34.807Z"
+    },
+    {
+      "id": "2b27f236-370e-4b12-bf5a-5c359ac62cde",
+      "userId": "91af2760-93b5-49e7-82af-0ba79788c35f",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.151.1 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36",
+      "ipAddress": "::1",
+      "deviceName": "Chrome Browser",
+      "rememberMe": true,
+      "isRevoked": false,
+      "lastSeenAt": "2026-12-31T11:59:33.398Z",
+      "expiresAt": "2027-01-30T11:59:33.398Z",
+      "createdAt": "2026-12-31T11:59:33.398Z"
     }
   ],
   "refreshTokens": [
@@ -173,6 +185,16 @@
       "revokedAt": null,
       "replacedBy": null,
       "createdAt": "2026-12-30T21:34:34.807Z"
+    },
+    {
+      "id": "dc834b47-429c-4f6b-8613-ff0a346c5f0b",
+      "userId": "91af2760-93b5-49e7-82af-0ba79788c35f",
+      "sessionId": "2b27f236-370e-4b12-bf5a-5c359ac62cde",
+      "tokenHash": "1c3117c9dc7db9060ac3dad913f407d4c31a3fb72135b47f71379a8e015913b5",
+      "expiresAt": "2027-01-30T11:59:33.398Z",
+      "revokedAt": null,
+      "replacedBy": null,
+      "createdAt": "2026-12-31T11:59:33.398Z"
     }
   ],
   "passwordResetTokens": [],
@@ -4519,6 +4541,18 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "fd6a68ce-28bb-4705-b0ec-e3b466ea9697",
+      "userId": "91af2760-93b5-49e7-82af-0ba79788c35f",
+      "action": "auth.login",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.151.1 Chrome/150.0.7871.250 Electron/43.8.13 Safari/537.36",
+      "status": "success",
+      "details": {
+        "rememberMe": true
+      },
+      "createdAt": "2026-12-31T11:59:33.408Z"
+    },
     {
       "id": "0c1afd41-4431-49f5-bfac-0bdfb0448d7e",
       "userId": "ffa42ef7-bf7f-47dc-a332-27fd233a25d9",
