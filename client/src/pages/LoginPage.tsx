@@ -155,7 +155,7 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title="Welcome"
       subtitle="Sign in to continue designing your engineering blueprints."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">

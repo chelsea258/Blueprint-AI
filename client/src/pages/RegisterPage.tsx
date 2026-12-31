@@ -46,7 +46,7 @@ export function RegisterPage() {
         method: 'POST',
         body: JSON.stringify(values),
       });
-      setSession({ user: res.user, accessToken: res.accessToken, refreshToken: res.refreshToken });
+      setSession({ user: res.user, accessToken: res.accessToken, refreshToken: res.refreshToken, isNewUser: true });
       addToast({
         type: 'success',
         title: 'Account created',

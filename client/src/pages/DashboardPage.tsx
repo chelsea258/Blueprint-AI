@@ -33,7 +33,7 @@ interface ProjectsResponse {
 }
 
 export function DashboardPage() {
-  const { user } = useAuthStore();
+  const { user, isNewUser } = useAuthStore();
   const { addToast } = useUiStore();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -97,7 +97,7 @@ export function DashboardPage() {
               Your Workspace
             </p>
             <h1 className="text-3xl sm:text-[38px] font-bold tracking-[-0.03em] text-ink mt-1">
-              Welcome back, {user?.name || 'Architect'}
+              {isNewUser ? 'Welcome' : 'Welcome back'}, {user?.name || 'Architect'}
             </h1>
             <p className="text-sm sm:text-[15px] text-muted mt-1.5">
               Pick up where you left off, or turn a new idea into a blueprint.
