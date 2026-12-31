@@ -39,6 +39,19 @@ When PostgreSQL / Redis are not running locally, `STORAGE_MODE=auto` seamlessly 
 
 ---
 
+## Vercel frontend
+
+Use the repository root or `client` as the Vercel Root Directory. Leave build,
+install and output overrides off so the corresponding `vercel.json` applies.
+Set `VITE_API_URL` to your deployed HTTPS backend origin before building.
+The client appends `/api/v1` automatically. Set `CLIENT_ORIGIN` and
+`PUBLIC_APP_URL` on the backend to the exact frontend origin without a trailing slash.
+
+Run Express separately with persistent storage for `backend/data`. Start with
+an empty data volume for a new production instance and replace the example
+secrets and demo passwords before first startup. Verify the backend at `/health`
+and reload `/login` directly on the frontend after deploying.
+
 ## Production Deployment (Docker Compose)
 
 ```bash

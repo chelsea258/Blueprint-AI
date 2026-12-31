@@ -1,6 +1,9 @@
+/// <reference types="vite/client" />
+
 import { useAuthStore } from '@/store/authStore';
 
-const API_BASE = '/api/v1';
+const apiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = apiUrl.endsWith('/api/v1') ? apiUrl : `${apiUrl.replace(/\/api$/, '')}/api/v1`;
 
 export class ApiError extends Error {
   status: number;
