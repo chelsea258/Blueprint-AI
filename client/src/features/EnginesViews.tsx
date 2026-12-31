@@ -31,7 +31,25 @@ import { useUiStore } from '@/store/uiStore';
 import { formatBytes } from '@/utils/cn';
 import type { AdrItem, BlueprintWorkspaceData, DiagramItem } from '@/types';
 
-const PIE_COLORS = ['#6366F1', '#818CF8', '#10B981', '#F59E0B', '#3B82F6', '#EC4899', '#64748B'];
+function SourcePreview({ language, value }: { language: string; value: string }) {
+  const theme = useUiStore((state) => state.theme);
+  return (
+    <Editor
+      height="100%"
+      language={language}
+      value={value}
+      theme={theme === 'dark' ? 'vs-dark' : 'vs'}
+      loading={
+        <pre tabIndex={0} className="w-full h-full overflow-auto p-5 bg-canvas text-ink text-sm">
+          {value}
+        </pre>
+      }
+      options={{ readOnly: true, minimap: { enabled: false }, fontSize: 14, wordWrap: 'on' }}
+    />
+  );
+}
+
+const PIE_COLORS = ['rgb(var(--accent))', '#818CF8', '#10B981', '#F59E0B', '#3B82F6', '#EC4899', '#64748B'];
 
 export function RequirementsView({ requirements }: { requirements: any }) {
   const [showJson, setShowJson] = useState(false);
@@ -54,13 +72,7 @@ export function RequirementsView({ requirements }: { requirements: any }) {
 
       {showJson ? (
         <Card className="overflow-hidden h-[520px]">
-          <Editor
-            height="100%"
-            language="json"
-            value={JSON.stringify(r, null, 2)}
-            theme="vs-dark"
-            options={{ readOnly: true, minimap: { enabled: false }, fontSize: 12.5 }}
-          />
+          <SourcePreview language="json" value={JSON.stringify(r, null, 2)} />
         </Card>
       ) : (
         <div className="grid lg:grid-cols-2 gap-5">
@@ -147,10 +159,10 @@ export function TechStackView({ techStack }: { techStack: any }) {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(107,114,128,0.2)" />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#6B7280' }} />
-              <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#6B7280' }} />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} />
               <Tooltip />
-              <Bar dataKey="fit" name="Fit Score" fill="#6366F1" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="fit" name="Fit Score" fill="rgb(var(--accent))" radius={[6, 6, 0, 0]} />
               <Bar dataKey="velocity" name="Velocity" fill="#10B981" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -204,7 +216,7 @@ export function DatabaseView({ database }: { database: any }) {
         <p className="text-sm text-muted mt-1.5 leading-relaxed">{database.whyItWins}</p>
       </Card>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
         {(database.options || []).map((db: any) => (
           <Card key={db.name} className={`p-5 flex flex-col justify-between ${db.recommended ? 'ring-1 ring-primary border-primary/40' : ''}`}>
             <div>
@@ -248,7 +260,7 @@ export function SecurityView({ security }: { security: any }) {
         </div>
       </Card>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 text-xs">
         {[
           { label: 'Authorization', text: security.authorization },
           { label: 'Encryption', text: security.encryption },
@@ -264,7 +276,7 @@ export function SecurityView({ security }: { security: any }) {
         ))}
       </div>
 
-      <Card className="p-6 overflow-x-auto">
+      <Card className="p-4 sm:p-6 overflow-x-auto">
         <h3 className="text-sm font-semibold text-ink mb-3">OWASP Top 10 Coverage Matrix</h3>
         <table className="w-full text-xs text-left">
           <thead>
@@ -357,7 +369,7 @@ export function PerformanceAndRisksView({ performance, risks }: { performance: a
         </>
       )}
 
-      <Card className="p-6 overflow-x-auto">
+      <Card className="p-4 sm:p-6 overflow-x-auto">
         <h3 className="text-sm font-semibold text-ink mb-3 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500" /> Risk Register & Mitigations
         </h3>
@@ -445,7 +457,7 @@ export function CostsView({ costs }: { costs: any }) {
             </ResponsiveContainer>
           </div>
         </Card>
-        <Card className="lg:col-span-7 p-6 overflow-x-auto">
+        <Card className="lg:col-span-7 p-4 sm:p-6 overflow-x-auto">
           <h3 className="text-sm font-semibold text-ink mb-3">Line-Item Breakdown</h3>
           <table className="w-full text-xs text-left">
             <thead>
@@ -691,10 +703,11 @@ export function DeveloperPackageView({ pkg }: { pkg: any }) {
 
   return (
     <div className="grid lg:grid-cols-12 gap-5">
-      <Card className="lg:col-span-3 p-3 space-y-1 max-h-[600px] overflow-y-auto">
+      <Card className="lg:col-span-3 p-3 space-y-1 max-h-48 lg:max-h-[600px] overflow-y-auto">
         {files.map((f) => (
           <button
             key={f.key}
+            aria-pressed={active.key === f.key}
             onClick={() => setActiveKey(f.key)}
             className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
               f.key === active.key ? 'bg-primary-soft text-primary' : 'text-muted hover:text-ink hover:bg-subtle'
@@ -717,13 +730,7 @@ export function DeveloperPackageView({ pkg }: { pkg: any }) {
           </div>
         ) : (
           <div className="h-[550px]">
-            <Editor
-              height="100%"
-              language={active.lang}
-              value={active.value}
-              theme="vs-dark"
-              options={{ readOnly: true, minimap: { enabled: false }, fontSize: 12.5 }}
-            />
+            <SourcePreview language={active.lang} value={active.value} />
           </div>
         )}
       </Card>
@@ -750,7 +757,7 @@ export function ExportsView({
 
   return (
     <div className="space-y-6">
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
         {formats.map((fmt) => (
           <Card key={fmt.key} className="p-5 flex flex-col justify-between">
             <div>
@@ -769,7 +776,7 @@ export function ExportsView({
         ))}
       </div>
 
-      <Card className="p-6 overflow-x-auto">
+      <Card className="p-4 sm:p-6 overflow-x-auto">
         <h3 className="text-sm font-semibold text-ink mb-3">Export History</h3>
         {workspace.exportJobs.length === 0 ? (
           <p className="text-xs text-muted">No exports generated yet for this blueprint.</p>

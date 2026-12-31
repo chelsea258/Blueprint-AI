@@ -65,32 +65,32 @@ export function RegisterPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
+          <div role="alert" className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-ink mb-1.5">Full name</label>
-          <Input placeholder="Full name" {...register('name')} />
-          {errors.name && <p className="text-xs text-danger mt-1">{errors.name.message}</p>}
+          <label htmlFor="name" className="block text-xs font-medium text-ink mb-1.5">Full name</label>
+          <Input id="name" autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-error" : undefined} placeholder="Full name" {...register('name')} />
+          {errors.name && <p role="alert" id="name-error" className="text-xs text-danger mt-1">{errors.name.message}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-ink mb-1.5">Work email</label>
-          <Input type="email" placeholder="you@company.com" {...register('email')} />
-          {errors.email && <p className="text-xs text-danger mt-1">{errors.email.message}</p>}
+          <label htmlFor="email" className="block text-xs font-medium text-ink mb-1.5">Work email</label>
+          <Input id="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} type="email" placeholder="you@company.com" {...register('email')} />
+          {errors.email && <p role="alert" id="email-error" className="text-xs text-danger mt-1">{errors.email.message}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-ink mb-1.5">Organization (optional)</label>
-          <Input placeholder="Acme Labs" {...register('organization')} />
+          <label htmlFor="organization" className="block text-xs font-medium text-ink mb-1.5">Organization (optional)</label>
+          <Input id="organization" autoComplete="organization" placeholder="Acme Labs" {...register('organization')} />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-ink mb-1.5">Password</label>
-          <Input type="password" placeholder="Min 8 chars, uppercase & number" {...register('password')} />
-          {errors.password && <p className="text-xs text-danger mt-1">{errors.password.message}</p>}
+          <label htmlFor="password" className="block text-xs font-medium text-ink mb-1.5">Password</label>
+          <Input id="password" autoComplete="new-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : undefined} type="password" placeholder="Min 8 chars, uppercase & number" {...register('password')} />
+          {errors.password && <p role="alert" id="password-error" className="text-xs text-danger mt-1">{errors.password.message}</p>}
         </div>
 
         <Button type="submit" className="w-full" size="lg" loading={isSubmitting}>

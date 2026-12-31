@@ -235,11 +235,12 @@ export function BlueprintWorkspacePage() {
           </div>
         </div>
 
-        {/* Sticky Tab Bar */}
-        <div className="flex items-center gap-1 overflow-x-auto pb-2 border-b border-border">
+        {/* Workspace navigation */}
+        <div className="flex items-center gap-1 overflow-x-auto p-2 rounded-xl bg-surface border border-border shadow-soft">
           {TABS.map((t) => (
             <button
               key={t.id}
+              aria-pressed={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                 tab === t.id
@@ -264,7 +265,7 @@ export function BlueprintWorkspacePage() {
               <div className="h-2 rounded-full bg-subtle overflow-hidden mb-5">
                 <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${p.progress}%` }} />
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-5 xl:grid-cols-10 gap-2">
                 {WORKFLOW_STAGES.map((st, idx) => {
                   const pct = (idx + 1) * 10;
                   const done = p.progress >= pct;
@@ -321,7 +322,7 @@ export function BlueprintWorkspacePage() {
                   </h2>
                   <Badge tone="neutral">Provider: {bp.providerUsed}</Badge>
                 </div>
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
                   {bp.reasoningTrace.map((step) => (
                     <div key={step.step} className="p-3.5 rounded-xl bg-canvas border border-border">
                       <div className="flex items-center justify-between">
@@ -343,10 +344,11 @@ export function BlueprintWorkspacePage() {
 
         {tab === 'sections' && (
           <div className="grid lg:grid-cols-12 gap-5 items-start">
-            <Card className="lg:col-span-3 p-2.5 space-y-0.5 lg:sticky lg:top-24 max-h-[72vh] overflow-y-auto">
+            <Card className="lg:col-span-3 p-2.5 space-y-0.5 lg:sticky lg:top-24 max-h-48 lg:max-h-[72vh] overflow-y-auto">
               {workspace.sections.map((sec) => (
                 <button
                   key={sec.id}
+                  aria-pressed={sec.sectionNo === activeSection?.sectionNo}
                   onClick={() => setActiveSectionNo(sec.sectionNo)}
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 ${
                     sec.sectionNo === activeSection?.sectionNo

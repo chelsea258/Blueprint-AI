@@ -1,23 +1,23 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Moon, Sun } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Button } from '@/components/ui';
 import { useUiStore } from '@/store/uiStore';
 import { useAuthStore } from '@/store/authStore';
 
 export function MarketingLayout({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useUiStore();
   const { isAuthenticated } = useAuthStore();
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
-      <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md border-b border-border/80">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
-          <Link to="/" className="shrink-0">
-            <BrandLogo />
+    <div className="min-h-screen brand-wash flex flex-col">
+      <header className="sticky top-0 z-40 bg-subtle/80 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-2">
+          <Link to="/" aria-label="Blueprint AI home" className="shrink-0">
+            <BrandLogo className="max-[420px]:[&>span]:hidden" />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm text-muted">
+          <nav className="flex order-last lg:order-none w-full lg:w-auto justify-between items-center lg:gap-8 text-xs sm:text-sm font-medium">
             <a href="#product" className="hover:text-ink transition-colors">Product</a>
             <a href="#how-it-works" className="hover:text-ink transition-colors">How it works</a>
             <a href="#templates" className="hover:text-ink transition-colors">Templates</a>
@@ -33,17 +33,11 @@ export function MarketingLayout({ children }: { children: React.ReactNode }) {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             {isAuthenticated ? (
-              <Link to="/dashboard">
-                <Button variant="dark">Open Workspace</Button>
-              </Link>
+              <Link to="/dashboard" className="action">Open Workspace</Link>
             ) : (
               <>
-                <Link to="/login">
-                  <Button variant="secondary">Sign in</Button>
-                </Link>
-                <Link to="/register">
-                  <Button variant="dark">Get started</Button>
-                </Link>
+                <button onClick={() => navigate("/login")} className="text-sm font-medium px-2 py-2 hover:text-primary">Sign in</button>
+                <Link to="/register" className="action">Get started</Link>
               </>
             )}
           </div>
@@ -52,13 +46,13 @@ export function MarketingLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-border bg-surface py-12 mt-20">
+      <footer className="border-t border-border bg-surface py-8 mt-10">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-4">
             <BrandLogo size="sm" />
             <span className="text-sm text-muted">From Idea to Production.</span>
           </div>
-          <div className="flex items-center gap-6 text-xs text-muted">
+          <div className="flex flex-wrap justify-center items-center gap-4 text-xs text-muted">
             <a href="/api/docs" target="_blank" rel="noreferrer" className="hover:text-ink transition-colors">
               API Docs (OpenAPI)
             </a>

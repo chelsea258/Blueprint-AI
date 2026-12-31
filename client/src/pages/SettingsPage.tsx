@@ -218,7 +218,7 @@ export function SettingsPage() {
     <AppLayout>
       <div className="space-y-6 max-w-5xl">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Settings</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Settings</h1>
           <p className="text-sm text-muted mt-1">
             Manage your profile, security, export defaults, and theme.
           </p>
@@ -253,20 +253,20 @@ export function SettingsPage() {
             </div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Full name</label>
-                <Input value={name} onChange={(e) => setName(e.target.value)} />
+                <label htmlFor="profile-name" className="block text-xs font-medium text-ink mb-1.5">Full name</label>
+                <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Email</label>
-                <Input value={user?.email || ''} disabled className="opacity-70" />
+                <label htmlFor="email" className="block text-xs font-medium text-ink mb-1.5">Email</label>
+                <Input id="email" value={user?.email || ''} disabled className="opacity-70" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Job Title</label>
-                <Input value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
+                <label htmlFor="job" className="block text-xs font-medium text-ink mb-1.5">Job Title</label>
+                <Input id="job" value={jobTitle} onChange={(e) => setJobTitle(e.target.value)} />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Organization</label>
-                <Input value={organization} onChange={(e) => setOrganization(e.target.value)} />
+                <label htmlFor="organization" className="block text-xs font-medium text-ink mb-1.5">Organization</label>
+                <Input id="organization" value={organization} onChange={(e) => setOrganization(e.target.value)} />
               </div>
             </div>
             <Button
@@ -376,12 +376,12 @@ export function SettingsPage() {
               <h2 className="text-base font-semibold text-ink">Change Password</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-ink mb-1.5">Current password</label>
-                  <Input type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
+                  <label htmlFor="current-password" className="block text-xs font-medium text-ink mb-1.5">Current password</label>
+                  <Input id="current-password" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-ink mb-1.5">New password</label>
-                  <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+                  <label htmlFor="new-password" className="block text-xs font-medium text-ink mb-1.5">New password</label>
+                  <Input id="new-password" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
                 </div>
               </div>
               <Button loading={pwMut.isPending} onClick={() => pwMut.mutate()}>
@@ -522,8 +522,8 @@ export function SettingsPage() {
           <Card className="p-6 max-w-2xl space-y-5">
             <h2 className="text-base font-semibold text-ink">Export Preferences</h2>
             <div>
-              <label className="block text-xs font-medium text-ink mb-1.5">Default Export Format</label>
-              <select
+              <label htmlFor="format" className="block text-xs font-medium text-ink mb-1.5">Default Export Format</label>
+              <select id="format"
                 value={defaultFormat}
                 onChange={(e) => setDefaultFormat(e.target.value as ExportFormat)}
                 className="w-full h-10 px-3.5 rounded-xl bg-surface border border-border text-sm text-ink"
@@ -628,8 +628,8 @@ export function SettingsPage() {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">Model</label>
-            <Input value={provModel} onChange={(e) => setProvModel(e.target.value)} />
+            <label htmlFor="model" className="block text-xs font-medium text-ink mb-1.5">Model</label>
+            <Input id="model" value={provModel} onChange={(e) => setProvModel(e.target.value)} />
           </div>
           {editingProvider?.type === 'AZURE_OPENAI' && (
             <label className="block text-xs text-ink">Azure deployment name
@@ -638,14 +638,14 @@ export function SettingsPage() {
           )}
           {editingProvider?.supportsBaseUrl && (
             <div>
-              <label className="block text-xs font-medium text-ink mb-1.5">Base URL</label>
-              <Input value={provBaseUrl} onChange={(e) => setProvBaseUrl(e.target.value)} />
+              <label htmlFor="endpoint" className="block text-xs font-medium text-ink mb-1.5">Base URL</label>
+              <Input id="endpoint" value={provBaseUrl} onChange={(e) => setProvBaseUrl(e.target.value)} />
             </div>
           )}
           {editingProvider?.requiresApiKey && (
             <div>
-              <label className="block text-xs font-medium text-ink mb-1.5">API Key (leave blank to keep existing)</label>
-              <Input type="password" value={provKey} onChange={(e) => setProvKey(e.target.value)} placeholder="sk-..." />
+              <label htmlFor="api-key" className="block text-xs font-medium text-ink mb-1.5">API Key (leave blank to keep existing)</label>
+              <Input id="api-key" type="password" value={provKey} onChange={(e) => setProvKey(e.target.value)} placeholder="sk-..." />
             </div>
           )}
           <div className="flex justify-end gap-2">

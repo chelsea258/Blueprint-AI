@@ -114,8 +114,8 @@ export function CreateBlueprintPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1.5">Project Name *</label>
-                <Input
+                <label htmlFor="project-name" className="block text-xs font-semibold text-ink mb-1.5">Project Name *</label>
+                <Input id="project-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. CampusHub, FinLedger, MedSync"
@@ -123,8 +123,8 @@ export function CreateBlueprintPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-ink mb-1.5">Domain</label>
-                <select
+                <label htmlFor="domain" className="block text-xs font-semibold text-ink mb-1.5">Domain</label>
+                <select id="domain"
                   value={domain}
                   onChange={(e) => setDomain(e.target.value)}
                   className="w-full h-10 px-3.5 rounded-xl bg-surface border border-border text-sm text-ink focus:outline-none focus:ring-2 focus:ring-primary/25"
@@ -137,10 +137,10 @@ export function CreateBlueprintPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink mb-1.5">
+              <label htmlFor="idea" className="block text-xs font-semibold text-ink mb-1.5">
                 Describe your software idea *
               </label>
-              <Textarea
+              <Textarea id="idea"
                 rows={5}
                 value={ideaPrompt}
                 onChange={(e) => setIdeaPrompt(e.target.value)}
@@ -151,20 +151,20 @@ export function CreateBlueprintPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Target Users</label>
-                <Input value={targetUsers} onChange={(e) => setTargetUsers(e.target.value)} placeholder="e.g. Students, SMBs, Clinicians" />
+                <label htmlFor="target-users" className="block text-xs font-medium text-ink mb-1.5">Target Users</label>
+                <Input id="target-users" value={targetUsers} onChange={(e) => setTargetUsers(e.target.value)} placeholder="e.g. Students, SMBs, Clinicians" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Expected Scale</label>
-                <Input value={expectedScale} onChange={(e) => setExpectedScale(e.target.value)} placeholder="e.g. 50,000 MAU across 3 regions" />
+                <label htmlFor="scale" className="block text-xs font-medium text-ink mb-1.5">Expected Scale</label>
+                <Input id="scale" value={expectedScale} onChange={(e) => setExpectedScale(e.target.value)} placeholder="e.g. 50,000 MAU across 3 regions" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Monthly Budget Target</label>
-                <Input value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="$150–$400/mo" />
+                <label htmlFor="budget" className="block text-xs font-medium text-ink mb-1.5">Monthly Budget Target</label>
+                <Input id="budget" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="$150–$400/mo" />
               </div>
               <div>
-                <label className="block text-xs font-medium text-ink mb-1.5">Target Timeline (Weeks)</label>
-                <Input
+                <label htmlFor="timeline" className="block text-xs font-medium text-ink mb-1.5">Target Timeline (Weeks)</label>
+                <Input id="timeline"
                   type="number"
                   min={2}
                   max={104}
@@ -175,8 +175,8 @@ export function CreateBlueprintPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-ink mb-1.5">Preferred Deployment Target</label>
-              <Input
+              <label htmlFor="deployment" className="block text-xs font-medium text-ink mb-1.5">Preferred Deployment Target</label>
+              <Input id="deployment"
                 value={deploymentTarget}
                 onChange={(e) => setDeploymentTarget(e.target.value)}
                 placeholder="Docker Compose, AWS ECS, Fly.io, Render, Cloud Run"

@@ -17,7 +17,7 @@ interface TemplateItem {
 
 export function TemplatesPage() {
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['templates'],
     queryFn: () => apiRequest<{ templates: TemplateItem[] }>('/projects/templates'),
   });
@@ -26,16 +26,23 @@ export function TemplatesPage() {
     <AppLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink">Blueprint Templates</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Blueprint Templates</h1>
           <p className="text-sm text-muted mt-1">
-            Start quickly from battle-tested architecture briefs tailored to common SaaS verticals.
+            Choose a brief, then tailor the requirements to your project.
           </p>
         </div>
 
-        {isLoading ? (
-          <div className="grid md:grid-cols-2 gap-5">
+        {isError ? (
+          <Card className="p-5 flex items-center justify-between gap-3">
+            <p role="alert" className="text-danger text-sm">Could not load templates.</p>
+            <Button variant="secondary" onClick={() => refetch()}>Retry</Button>
+          </Card>
+        ) : isLoading ? (
+          <div role="status" aria-label="Loading templates" className="grid md:grid-cols-2 gap-5">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-52 rounded-xl" />)}
           </div>
+        ) : !data?.templates.length ? (
+          <p className="text-sm text-muted">No templates are available yet.</p>
         ) : (
           <div className="grid md:grid-cols-2 gap-5">
             {(data?.templates || []).map((tpl) => (

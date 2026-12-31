@@ -109,16 +109,16 @@ export function LoginPage() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
+            <div role="alert" className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">
+            <label htmlFor="code" className="block text-xs font-medium text-ink mb-1.5">
               Authenticator code or backup recovery code
             </label>
-            <Input
+            <Input id="code" autoComplete="one-time-code"
               autoFocus
               value={totpCode}
               onChange={(e) => setTotpCode(e.target.value)}
@@ -154,26 +154,26 @@ export function LoginPage() {
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         {error && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
+          <div role="alert" className="p-3 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-xs text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-medium text-ink mb-1.5">Email address</label>
-          <Input type="email" placeholder="you@company.com" {...register('email')} />
-          {errors.email && <p className="text-xs text-danger mt-1">{errors.email.message}</p>}
+          <label htmlFor="email" className="block text-xs font-medium text-ink mb-1.5">Email address</label>
+          <Input id="email" autoComplete="email" aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} type="email" placeholder="you@company.com" {...register('email')} />
+          {errors.email && <p role="alert" id="email-error" className="text-xs text-danger mt-1">{errors.email.message}</p>}
         </div>
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-medium text-ink">Password</label>
+            <label htmlFor="password" className="text-xs font-medium text-ink">Password</label>
             <Link to="/forgot-password" className="text-xs text-primary hover:underline">
               Forgot password?
             </Link>
           </div>
-          <Input type="password" placeholder="••••••••" {...register('password')} />
-          {errors.password && <p className="text-xs text-danger mt-1">{errors.password.message}</p>}
+          <Input id="password" autoComplete="current-password" aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : undefined} type="password" placeholder="••••••••" {...register('password')} />
+          {errors.password && <p role="alert" id="password-error" className="text-xs text-danger mt-1">{errors.password.message}</p>}
         </div>
 
         <label className="flex items-center gap-2 text-xs text-muted cursor-pointer select-none">

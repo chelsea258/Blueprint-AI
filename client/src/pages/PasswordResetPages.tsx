@@ -52,10 +52,10 @@ export function ForgotPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && <div className="p-3 rounded-xl bg-red-50 text-xs text-red-700 border border-red-200">{error}</div>}
+          {error && <div role="alert" className="p-3 rounded-xl bg-red-50 text-xs text-red-700 border border-red-200">{error}</div>}
           <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">Email address</label>
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
+            <label htmlFor="email" className="block text-xs font-medium text-ink mb-1.5">Email address</label>
+            <Input id="email" autoComplete="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
           </div>
           <Button type="submit" className="w-full" loading={loading}>
             Send reset link
@@ -106,14 +106,14 @@ export function ResetPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && <div className="p-3 rounded-xl bg-red-50 text-xs text-red-700 border border-red-200">{error}</div>}
+          {error && <div role="alert" className="p-3 rounded-xl bg-red-50 text-xs text-red-700 border border-red-200">{error}</div>}
           <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">Reset token</label>
-            <Input required value={token} onChange={(e) => setToken(e.target.value)} />
+            <label htmlFor="token" className="block text-xs font-medium text-ink mb-1.5">Reset token</label>
+            <Input id="token" autoComplete="off" required value={token} onChange={(e) => setToken(e.target.value)} />
           </div>
           <div>
-            <label className="block text-xs font-medium text-ink mb-1.5">New password</label>
-            <Input type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            <label htmlFor="newPassword" className="block text-xs font-medium text-ink mb-1.5">New password</label>
+            <Input id="newPassword" autoComplete="new-password" type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
           </div>
           <Button type="submit" className="w-full" loading={loading}>
             Update password

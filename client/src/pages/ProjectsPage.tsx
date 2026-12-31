@@ -48,7 +48,7 @@ export function ProjectsPage({ favoritesOnly = false }: { favoritesOnly?: boolea
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-ink">
+            <h1 className="text-3xl font-bold tracking-tight text-ink">
               {favoritesOnly ? 'Favorite Blueprints' : 'Projects'}
             </h1>
             <p className="text-sm text-muted mt-1">
@@ -86,7 +86,7 @@ export function ProjectsPage({ favoritesOnly = false }: { favoritesOnly?: boolea
         </div>
 
         {isLoading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
             {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-xl" />)}
           </div>
         ) : projects.length === 0 ? (
@@ -101,7 +101,7 @@ export function ProjectsPage({ favoritesOnly = false }: { favoritesOnly?: boolea
             action={<Link to="/create"><Button>Create Blueprint</Button></Link>}
           />
         ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
             {projects.map((p) => {
               const badge = statusBadgeMeta(p.status);
               return (

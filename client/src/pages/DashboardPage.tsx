@@ -88,15 +88,11 @@ export function DashboardPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28 }}
-        className="space-y-8"
+        className="space-y-5"
       >
-        {/* Header Hero (Inspired directly by Screenshot 2) */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
+        <div className="welcome flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8 rounded-2xl border border-border">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.12em] uppercase text-muted">
-              Your Workspace
-            </p>
-            <h1 className="text-3xl sm:text-[38px] font-bold tracking-[-0.03em] text-ink mt-1">
+            <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.03em] text-ink mt-1">
               {isNewUser ? 'Welcome' : 'Welcome back'}, {user?.name || 'Architect'}
             </h1>
             <p className="text-sm sm:text-[15px] text-muted mt-1.5">
@@ -112,47 +108,25 @@ export function DashboardPage() {
             >
               Start Architecture Session
             </Button>
-            <Link to="/create">
-              <Button variant="dark" size="lg">
-                Create Blueprint
-              </Button>
-            </Link>
+            <Link to="/create" className="action">Create Blueprint</Link>
           </div>
         </div>
 
-        {/* Stat Cards (Clean & airy like Screenshot 2) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[132px] rounded-xl" />)
-          ) : (
-            <>
-              <Card className="p-6 flex flex-col justify-between">
-                <p className="text-xs font-medium text-muted">Projects</p>
-                <p className="text-3xl font-bold text-ink mt-2">{stats?.total ?? 0}</p>
-                <p className="text-xs text-muted mt-2">Blueprints in your workspace</p>
-              </Card>
-              <Card className="p-6 flex flex-col justify-between">
-                <p className="text-xs font-medium text-muted">Favorites</p>
-                <p className="text-3xl font-bold text-ink mt-2">{stats?.favorites ?? 0}</p>
-                <p className="text-xs text-muted mt-2">Plans you want to keep close</p>
-              </Card>
-              <Card className="p-6 flex flex-col justify-between">
-                <p className="text-xs font-medium text-muted">Completed</p>
-                <p className="text-3xl font-bold text-ink mt-2">{stats?.completed ?? 0}</p>
-                <p className="text-xs text-muted mt-2">Approved & build-ready specs</p>
-              </Card>
-              <Card className="p-6 flex flex-col justify-between">
-                <p className="text-xs font-medium text-muted">Avg. Confidence</p>
-                <p className="text-3xl font-bold text-ink mt-2">
-                  {stats?.avgConfidence ? `${stats.avgConfidence}%` : '—'}
-                </p>
-                <p className="text-xs text-muted mt-2">AI architecture score</p>
-              </Card>
-            </>
-          )}
-        </div>
+        {stats && (
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm px-1">
+            {Object.entries({
+              Projects: stats.total, Favorites: stats.favorites, Completed: stats.completed,
+              'Avg. confidence': stats.avgConfidence == null ? 'N/A' : stats.avgConfidence + '%',
+            }).map(([label, value]) => (
+              <div key={label} className="flex items-center gap-2">
+                <dt className="text-muted">{label}</dt>
+                <dd className="font-semibold">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {startSessionMut.isError && <p role="alert" className="text-danger text-sm">Could not start a session. Please try again.</p>}
 
-        {/* Main Asymmetric Grid (matching Screenshot 2) */}
         <div className="grid lg:grid-cols-12 gap-6 items-start">
           {/* Left: Recent Projects + Activity */}
           <div className="lg:col-span-8 space-y-6">
@@ -173,7 +147,7 @@ export function DashboardPage() {
                   <Button variant="secondary" size="sm" onClick={() => refetch()}>Retry</Button>
                 </div>
               ) : isLoading ? (
-                <div className="p-6 space-y-3">
+                <div role="status" aria-label="Loading projects" className="p-6 space-y-3">
                   <Skeleton className="h-16" />
                   <Skeleton className="h-16" />
                 </div>
@@ -184,9 +158,7 @@ export function DashboardPage() {
                     title="No blueprints yet"
                     description="Describe your first software idea to generate 17 engineering sections, diagrams, ADRs, and a developer package."
                     action={
-                      <Link to="/create">
-                        <Button>Create Blueprint</Button>
-                      </Link>
+                      <Link to="/create" className="action">Create Blueprint</Link>
                     }
                   />
                 </div>
@@ -197,13 +169,13 @@ export function DashboardPage() {
                     return (
                       <div
                         key={p.id}
-                        className="flex items-center justify-between gap-4 px-6 py-4 hover:bg-canvas/70 transition-colors group"
+                        className="flex items-center justify-between flex-wrap gap-4 px-5 py-4 hover:bg-canvas/70 transition-colors group"
                       >
-                        <Link to={`/projects/${p.id}`} className="flex items-center gap-4 min-w-0 flex-1">
+                        <Link to={`/projects/${p.id}`} className="flex items-center gap-4 min-w-0 flex-1 basis-52">
                           <div className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center shrink-0">
                             <BookOpen className="w-5 h-5" />
                           </div>
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">
                                 {p.name}
@@ -211,8 +183,14 @@ export function DashboardPage() {
                               {p.isPinned && <Pin className="w-3 h-3 text-primary shrink-0" />}
                             </div>
                             <p className="text-xs text-muted mt-0.5 truncate">
-                              {p.domain} · Updated {formatRelativeDate(p.updatedAt)} · {p.progress}% complete
+                              {p.domain} · Updated {formatRelativeDate(p.updatedAt)}
                             </p>
+                            <div className="mt-1.5 flex items-center gap-2 text-xs text-muted">
+                              <div className="bg-subtle rounded-full h-1.5 w-32 overflow-hidden">
+                                <div className="bg-primary h-full rounded-full" style={{ width: p.progress + '%' }} />
+                              </div>
+                              {p.progress}% complete
+                            </div>
                           </div>
                         </Link>
 
@@ -272,34 +250,16 @@ export function DashboardPage() {
             </Card>
           </div>
 
-          {/* Right Promo / Illustration Card (echoing Screenshot 2) */}
           <div className="lg:col-span-4 space-y-5">
-            <Card className="p-7 bg-gradient-to-b from-surface to-indigo-50/40 dark:to-indigo-500/5 overflow-hidden">
-              <div className="h-44 flex items-center justify-center mb-4">
-                <div className="relative w-36 h-40">
-                  <div className="absolute inset-0 -rotate-6 rounded-2xl bg-surface border border-border shadow-soft" />
-                  <div className="absolute inset-0 rotate-6 translate-x-3 translate-y-2 rounded-2xl bg-surface border border-border shadow-elevated flex flex-col items-center justify-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-primary-soft flex items-center justify-center">
-                      <Sparkles className="w-6 h-6 text-primary" />
-                    </div>
-                    <div className="space-y-1.5 w-20">
-                      <div className="h-1.5 rounded-full bg-primary/35 w-full" />
-                      <div className="h-1.5 rounded-full bg-primary/20 w-3/4 mx-auto" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <h3 className="text-xl font-bold tracking-tight text-ink leading-snug">
-                Turn ideas into build-ready plans
-              </h3>
-              <p className="text-xs text-muted mt-2 leading-relaxed">
-                Generate 17 engineering sections, ADRs, Mermaid diagrams, security audits, and downloadable developer packages in seconds.
-              </p>
-              <Link to="/create" className="block mt-5">
-                <Button variant="dark" className="w-full">
-                  New Blueprint <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+            <Card className="p-5">
+              <h2 className="font-semibold mb-3">Quick actions</h2>
+              {[
+                ['/create', 'New Blueprint'], ['/templates', 'Browse templates'], ['/sessions', 'View sessions'],
+              ].map(([to, label]) => (
+                <Link key={to} to={to} className="flex justify-between items-center text-sm p-3 rounded-lg hover:bg-primary-soft text-primary">
+                  {label}<ArrowRight size={16} />
+                </Link>
+              ))}
             </Card>
 
             {pinnedProjects.length > 0 && (
@@ -321,7 +281,7 @@ export function DashboardPage() {
             )}
 
             {!user?.twoFactorEnabled && (
-              <Card className="p-5 border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/10">
+              <Card className="p-5 bg-subtle">
                 <p className="text-xs font-semibold text-ink">Secure your workspace with 2FA</p>
                 <p className="text-[11.5px] text-muted mt-1 leading-relaxed">
                   Enable TOTP Two-Factor Authentication with recovery codes in Settings → Security.

@@ -19,15 +19,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
     const sizes: Record<string, string> = {
       sm: 'h-8 px-3 text-xs rounded-lg gap-1.5',
-      md: 'h-9.5 py-2 px-4 text-sm rounded-xl gap-2',
-      lg: 'h-11 px-5 text-sm rounded-xl gap-2',
+      md: 'min-h-10 py-2 px-4 text-sm rounded-xl gap-2',
+      lg: 'min-h-11 px-5 text-sm rounded-xl gap-2',
     };
     return (
       <button
         ref={ref}
+        aria-busy={loading}
         disabled={disabled || loading}
         className={cn(
-          'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-55 disabled:cursor-not-allowed whitespace-nowrap',
+          'inline-flex items-center justify-center font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-55 disabled:cursor-not-allowed max-w-full',
           variants[variant],
           sizes[size],
           className,
@@ -64,7 +65,7 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-subtle text-muted border-border',
-    primary: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30',
+    primary: 'bg-primary-soft text-primary border-primary/20',
     success: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
     warning: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
     danger: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30',
@@ -87,7 +88,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'w-full h-10 px-3.5 text-sm rounded-xl bg-surface border border-border text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-colors',
+        'w-full h-10 px-3.5 text-sm rounded-xl bg-surface border border-border text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-colors',
         className,
       )}
       {...props}
@@ -101,7 +102,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        'w-full p-3.5 text-sm rounded-xl bg-surface border border-border text-ink placeholder:text-muted/75 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-colors resize-y',
+        'w-full p-3.5 text-sm rounded-xl bg-surface border border-border text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-colors resize-y',
         className,
       )}
       {...props}
@@ -159,6 +160,8 @@ export function Modal({
       <div
         role="dialog"
         aria-modal="true"
+        aria-label={title}
+        onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}
         className={cn(
           'relative w-full bg-surface border border-border rounded-2xl shadow-elevated overflow-hidden max-h-[90vh] flex flex-col',
           maxWidth,
@@ -170,6 +173,7 @@ export function Modal({
             {subtitle && <p className="text-xs text-muted mt-0.5">{subtitle}</p>}
           </div>
           <button
+            autoFocus
             onClick={onClose}
             className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors"
             aria-label="Close modal"

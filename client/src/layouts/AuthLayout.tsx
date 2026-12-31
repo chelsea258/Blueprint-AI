@@ -15,7 +15,7 @@ export function AuthLayout({
   const { theme, toggleTheme } = useUiStore();
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col">
+    <div className="min-h-screen brand-wash flex flex-col">
       <header className="px-6 py-4 flex items-center justify-between max-w-7xl w-full mx-auto">
         <Link to="/">
           <BrandLogo size="sm" />
@@ -30,15 +30,15 @@ export function AuthLayout({
       </header>
 
       <div className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[440px]">
+        <div className="auth-panel w-full max-w-[460px] rounded-2xl border border-border bg-surface/95 shadow-elevated p-6 sm:p-9 break-words">
           <div className="text-center mb-7">
-            <h1 className="text-2xl font-bold tracking-tight text-ink">{title}</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-ink">{title}</h1>
             <p className="text-sm text-muted mt-1.5">{subtitle}</p>
           </div>
-          <div className="bg-surface border border-border rounded-2xl shadow-soft p-7">{children}</div>
+          {children}
           <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-muted">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            Protected with JWT rotation, AES-256-GCM encryption & TOTP 2FA
+            <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+            Blueprint AI secure sign-in
           </p>
         </div>
       </div>

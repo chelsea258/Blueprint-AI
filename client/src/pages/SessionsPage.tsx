@@ -205,9 +205,9 @@ export function SessionsPage() {
 
   return (
     <AppLayout>
-      <div className="grid lg:grid-cols-12 gap-5 h-[calc(100vh-140px)] min-h-[600px]">
+      <div className="grid lg:grid-cols-12 gap-5 lg:h-[calc(100vh-140px)] min-h-[600px]">
         {/* Sessions History Sidebar */}
-        <Card className="lg:col-span-3 flex flex-col overflow-hidden">
+        <Card className="lg:col-span-3 max-lg:max-h-60 flex flex-col overflow-hidden">
           <div className="p-4 border-b border-border flex items-center justify-between">
             <h2 className="text-sm font-semibold text-ink">Sessions</h2>
             <Button size="sm" variant="dark" loading={createMut.isPending} onClick={() => createMut.mutate()}>
@@ -248,7 +248,7 @@ export function SessionsPage() {
         </Card>
 
         {/* Active Conversation */}
-        <Card className="lg:col-span-9 flex flex-col overflow-hidden">
+        <Card className="lg:col-span-9 max-lg:max-h-[85dvh] flex flex-col overflow-hidden">
           {!activeId ? (
             <div className="flex-1 flex items-center justify-center p-8">
               <EmptyState
@@ -294,7 +294,7 @@ export function SessionsPage() {
                     <div
                       className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3.5 ${
                         m.role === 'USER'
-                          ? 'bg-[#111827] text-white dark:bg-primary'
+                          ? 'bg-[#111827] text-white dark:bg-primary dark:text-canvas'
                           : 'bg-canvas border border-border text-ink'
                       }`}
                     >
@@ -303,7 +303,7 @@ export function SessionsPage() {
                       )}
 
                       {editingMsgId === m.id ? (
-                        <div className="space-y-2 min-w-[260px]">
+                        <div className="space-y-2 w-64 max-w-full">
                           <Textarea
                             rows={3}
                             value={editingContent}
