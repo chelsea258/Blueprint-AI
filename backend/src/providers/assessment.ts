@@ -109,7 +109,8 @@ export function discover(project: ProjectContext, conversation = '', observation
     questions.push('Is the scale estimate for separate installations or shared remote writes?');
   if (freeTextConstraint(text))
     questions.push('Which existing technology choices are mandatory and which may change?');
-  if (domain.name === 'General')
+  const definedWorkflow=has(/\b(?:users?|staff|members?|employees?|teams?|customers?)\s+(?:(?:must|can|will|to|need to)\s+)?(?:create|submit|track|book|manage|review|record|upload|schedule|share|edit|approve|send|search|assign)\b/i);
+  if (domain.name === 'General'&&!definedWorkflow)
     questions.push('Who performs the primary action and what business result defines success?');
   if (inDomain('Education', 'Recruitment') && has(/job|career|employer|placement/i)) {
     if (!has(/employers? (?:can |will )?(?:sign|register|create|have|do not)/i))
@@ -120,11 +121,12 @@ export function discover(project: ProjectContext, conversation = '', observation
     questions.push('Which edits must work offline and how should conflicting changes merge?');
   if (inDomain('Agriculture', 'Logistics') && !has(/offline|connectivity/i))
     questions.push('Must field staff continue working offline?');
-  if (regulated && !has(/residency|jurisdiction/i))
+  if (regulated && !has(/residency|jurisdiction|data region|stored in|hosted in|must stay in/i))
     questions.push('Which records are sensitive and where may they be stored?');
   if (!local && concurrent === undefined && traffic === undefined)
     questions.push('How many users will be active concurrently at peak, and how often will they write?');
   if (!users) questions.push('How many active users or devices do you expect at launch?');
+  const criticalQuestions = questions.slice();
   if (!local && budget === undefined && !project.budget)
     questions.push('What monthly hosting budget should constrain the design?');
   if (!team) questions.push('How many engineers can maintain this and which platforms do they know?');
@@ -233,6 +235,8 @@ export function discover(project: ProjectContext, conversation = '', observation
     ai,
     lean,
     questions,
+    criticalQuestions,
+    definedWorkflow,
     compliance,
     assumptions,
     knowledge,

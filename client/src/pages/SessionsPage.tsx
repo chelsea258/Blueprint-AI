@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -60,6 +60,44 @@ function ReasoningTraceDrawer({ trace }: { trace: ReasoningStep[] }) {
   );
 }
 
+interface GenerationProgress {
+  confidence: number;
+  checks: {label:string;complete:boolean}[];
+  current: string;
+  completed: string[];
+  projectId?: string;
+  issues?: number;
+}
+
+function ArchitectureProgress({ progress }: { progress: GenerationProgress }) {
+  return (
+    <Card className="p-4 text-sm space-y-3 max-w-2xl">
+      <div className="flex justify-between font-semibold">
+        Architecture confidence <span>{progress.confidence}%</span>
+      </div>
+      <progress className="block w-full h-2 accent-primary" aria-label="Architecture confidence" max={100} value={progress.confidence}/>
+      <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
+        {progress.checks.map(check => (
+          <li key={check.label}>{check.label} {check.complete ? '✓ Complete' : '· Assumption'}</li>
+        ))}
+      </ul>
+      <p role="status" className="font-semibold">
+        {progress.projectId ? 'Architecture ready for review' : 'Generating architecture… ' + progress.current}
+      </p>
+      <ul className="grid grid-cols-2 gap-2 text-xs">
+        {progress.completed.map(name => <li key={name}>✓ {name}</li>)}
+      </ul>
+      {progress.projectId && (
+        <div className="flex flex-wrap gap-3 text-primary font-medium">
+          <Link to={'/projects/'+progress.projectId+'?tab=sections'}>Open architecture</Link>
+          <Link to={'/projects/'+progress.projectId+'?tab=review'}>{progress.issues} review findings</Link>
+          <Link to={'/projects/'+progress.projectId+'?tab=devpackage'}>Developer package</Link>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function SessionsPage() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
@@ -68,9 +106,9 @@ export function SessionsPage() {
   const { addToast } = useUiStore();
 
   const [input, setInput] = useState('');
+  const [generation, setGeneration] = useState<GenerationProgress>();
   const [streaming, setStreaming] = useState(false);
   const [streamingText, setStreamingText] = useState('');
-  const { provider, setProvider, options, unavailable } = useProviderChoice();
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState('');
   const abortRef = useRef<AbortController | null>(null);
@@ -93,8 +131,16 @@ export function SessionsPage() {
   });
 
   useEffect(() => {
+    setGeneration(undefined);
+    return () => abortRef.current?.abort();
+  }, [activeId]);
+
+  const { provider, setProvider, options, unavailable } = useProviderChoice(activeId, detailData?.session.providerUsed);
+  const progress = generation ?? detailData?.session?.contextJson?.generation;
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [detailData?.messages?.length, streamingText]);
+  }, [detailData?.messages?.length, streamingText, progress]);
 
   const createMut = useMutation({
     mutationFn: () =>
@@ -135,6 +181,7 @@ export function SessionsPage() {
     targetMessageId?: string,
   ) => {
     if (!activeId || streaming) return;
+    setGeneration(undefined);
     setStreaming(true);
     setStreamingText('');
     const controller = new AbortController();
@@ -170,7 +217,14 @@ export function SessionsPage() {
           if (!dataLine) continue;
           const eventName = eventLine?.slice(7).trim() || 'message';
           const payload = JSON.parse(dataLine.slice(6));
-          if (eventName === 'chunk') {
+          if (controller.signal.aborted) break;
+          if (eventName === 'generation') {
+            setGeneration(payload);
+            if (payload.projectId) {
+              qc.invalidateQueries({queryKey:['projects']});
+              qc.invalidateQueries({queryKey:['workspace',payload.projectId]});
+            }
+          } else if (eventName === 'chunk') {
             setStreamingText((prev) => prev + payload.text);
           } else if (eventName === 'user_message') {
             qc.invalidateQueries({ queryKey: ['session', activeId] });
@@ -184,6 +238,7 @@ export function SessionsPage() {
         addToast({ type: 'error', title: 'Stream interrupted', message: err?.message });
       }
     } finally {
+      setGeneration(value => value?.projectId ? value : undefined);
       setStreaming(false);
       setStreamingText('');
       abortRef.current = null;
@@ -268,6 +323,8 @@ export function SessionsPage() {
                   )}
                 </div>
                 <select
+                  aria-label="Session AI provider"
+                  disabled={streaming}
                   value={provider}
                   onChange={(e) => setProvider(e.target.value as AIProviderType)}
                   className="h-8 px-2.5 text-xs rounded-lg bg-canvas border border-border text-ink"
@@ -279,9 +336,9 @@ export function SessionsPage() {
                   )) : <option value={provider}>{provider}</option>}
                 </select>
               </div>
-              {(unavailable || options.some(p => p.type === 'GEMINI' && !p.hasApiKey)) && (
-                <p className="px-5 py-2 text-xs text-muted">{unavailable && 'Your default needs setup. Offline is selected.'}{' '}
-                  <a className="underline" href="/settings?tab=free-ai">Set up Gemini</a>
+              {(unavailable || options.some(p => p.defaultModel && !p.hasApiKey)) && (
+                <p className="px-5 py-2 text-xs text-muted">{unavailable && 'Your provider needs setup. Offline is selected.'}{' '}
+                  <a className="underline" href="/settings?tab=free-ai">Connect an AI provider</a>
                 </p>
               )}
 
@@ -361,6 +418,7 @@ export function SessionsPage() {
                     </div>
                   </div>
                 )}
+                {progress && <ArchitectureProgress progress={progress} />}
                 <div ref={bottomRef} />
               </div>
 

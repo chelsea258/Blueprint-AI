@@ -683,7 +683,13 @@ export function DeveloperPackageView({ pkg }: { pkg: any }) {
   const files = pkg
     ? [
         { key: 'folderStructure', label: 'Folder Structure', lang: 'plaintext', value: pkg.folderStructure },
-        { key: 'apiContracts', label: 'API Contracts (OpenAPI)', lang: 'yaml', value: pkg.apiContracts },
+        { key: 'apiContracts', label: 'API Contracts (OpenAPI)', lang: pkg.databaseSql ? 'json' : 'yaml', value: pkg.apiContracts },
+        ...(pkg.databaseSql ? [
+          { key: 'databaseSql', label: 'schema.sql', lang: 'sql', value: pkg.databaseSql },
+          { key: 'compose', label: 'compose.yaml', lang: 'yaml', value: pkg.compose },
+          { key: 'pipeline', label: 'CI workflow', lang: 'yaml', value: pkg.pipeline },
+          { key: 'tasks', label: 'Task breakdown', lang: 'markdown', value: pkg.tasks },
+        ] : []),
         { key: 'databaseSchema', label: 'Database Schema', lang: 'plaintext', value: pkg.databaseSchema },
         { key: 'envVariables', label: '.env.example', lang: 'shell', value: pkg.envVariables },
         { key: 'readme', label: 'README.md', lang: 'markdown', value: pkg.readme },
@@ -749,7 +755,7 @@ export function ExportsView({
 }) {
   const formats = [
     { key: 'zip', label: 'Complete ZIP Bundle', desc: 'Includes Markdown, PDF, OpenAPI YAML, database schema, Mermaid .mmd diagrams, ADRs, sprints & handoff docs.' },
-    { key: 'pdf', label: 'PDF Executive Report', desc: 'Investor- and stakeholder-ready formatted PDF document with cover banner, metrics & all 17 sections.' },
+    { key: 'pdf', label: 'PDF Executive Report', desc: 'Investor- and stakeholder-ready formatted PDF document with cover banner, metrics & all sections.' },
     { key: 'docx', label: 'DOCX Word Document', desc: 'Editable Microsoft Word document for enterprise review teams and university/academic submissions.' },
     { key: 'markdown', label: 'Markdown (.md)', desc: 'Clean single-file Markdown ready to commit directly into GitHub/Notion/Obsidian.' },
     { key: 'json', label: 'Structured JSON', desc: 'Complete machine-readable blueprint bundle for CI automation or custom integrations.' },

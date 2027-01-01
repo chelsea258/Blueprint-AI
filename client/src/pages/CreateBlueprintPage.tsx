@@ -107,8 +107,8 @@ export function CreateBlueprintPage() {
               </select>
               <p className="mt-2 text-xs text-muted">
                 {unavailable && 'Your default needs setup. Offline is selected. '}
-                The provider writes the executive assessment. The built-in engine creates the structured sections.{' '}
-                <Link className="text-primary underline" to="/settings?tab=free-ai">Free AI options</Link>
+                Hosted providers receive the project brief and review the generated design.{' '}
+                <Link className="text-primary underline" to="/settings?tab=free-ai">Connect an AI provider</Link>
               </p>
             </div>
 

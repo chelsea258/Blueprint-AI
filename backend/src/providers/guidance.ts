@@ -226,7 +226,8 @@ export function consultation(input: ChatGenerationInput) {
         d.cost,
       );
     }
-    parts.push(list(d.evidence.slice(0, 2)), '**Next decision** — ' + d.next[0]);
+    parts.push(list(d.evidence.slice(0, 2)));
+    if (!input.generating) parts.push('**Next decision** — ' + d.next[0]);
   }
   parts.push(d.confidence);
   return { a, d, content: parts.join('\n\n') };

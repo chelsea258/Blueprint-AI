@@ -23,6 +23,11 @@ export interface ProjectContext {
 }
 
 export interface GeneratedSection {
+  reasoning?: string;
+  design?: string;
+  tradeoffs?: string;
+  implementationNotes?: string;
+  confidenceScore?: number;
   sectionNo: number;
   slug: string;
   title: string;
@@ -44,6 +49,7 @@ export interface GeneratedBlueprintBundle {
 
 export interface ChatGenerationInput {
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[];
+  generating?: boolean;
   projectContext?: ProjectContext | null;
   mode?: 'standard' | 'continue' | 'regenerate';
   signal?: AbortSignal;
@@ -58,6 +64,7 @@ export interface ChatGenerationResult {
 }
 
 export interface ProviderRuntimeConfig {
+  signal?: AbortSignal;
   provider: AIProviderType;
   apiKey?: string | null;
   baseUrl?: string | null;

@@ -1,3 +1,5 @@
+import { expandArchitecture, type GenerationControl } from '../providers/architectureDocument.js';
+import { assess } from '../providers/assessment.js';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../lib/dataStore.js';
 import { sha256 } from '../lib/crypto.js';
@@ -56,30 +58,42 @@ export async function generateBlueprintForProject(
   role: Role,
   requestedProvider?: AIProviderType,
   loginSessionId?: string,
+  generation?: GenerationControl & { beforeSave?: () => void; brief?: string },
 ) {
-  const project = typeof projectId === 'string' ? getOwnedProject(projectId, userId, role) : draftProject(userId, projectId);
+  const project =
+    typeof projectId === 'string'
+      ? getOwnedProject(projectId, userId, role)
+      : draftProject(userId, projectId);
   const user = db.data.users.find((u) => u.id === userId);
   const providerType = requestedProvider || user?.preferredProvider || 'OFFLINE';
   const provider = getAIProvider(providerType);
   const runtimeCfg = resolveRuntimeConfig(userId, providerType, loginSessionId);
 
+  const extended =
+    generation ||
+    db.data.blueprints.some(
+      (bp) =>
+        bp.projectId === project.id &&
+        db.data.blueprintSections.some((sec) => sec.blueprintId === bp.id && sec.sectionNo === 52),
+    );
   const startedAt = Date.now();
   const { result: bundle } = await enqueueJob(
     'blueprint-generation',
     userId,
     { projectId: project.id, provider: providerType },
-    async () =>
-      provider.generateBlueprint(
-        {
-          name: project.name,
-          description: project.description,
-          ideaPrompt: project.ideaPrompt,
-          domain: project.domain,
-          tags: project.tags,
-          ...project.metadata,
-        },
-        runtimeCfg,
-      ),
+    async () => {
+      const context = {
+        name: project.name,
+        description: project.description,
+        ideaPrompt: project.ideaPrompt,
+        domain: project.domain,
+        tags: project.tags,
+        ...project.metadata,
+      };
+      if (generation?.brief) context.ideaPrompt = generation.brief;
+      const draft = await provider.generateBlueprint(context, { ...runtimeCfg, signal: generation?.signal });
+      return extended ? expandArchitecture(draft, assess(context), generation) : draft;
+    },
   );
 
   if (!bundle) {
@@ -88,7 +102,10 @@ export async function generateBlueprintForProject(
 
   const now = new Date().toISOString();
 
+  generation?.signal?.throwIfAborted();
+  generation?.beforeSave?.();
   if (typeof projectId !== 'string') saveNewProject(project);
+  else if (generation?.brief) project.ideaPrompt = generation.brief;
 
   // Upsert requirements
   db.data.requirementSets = db.data.requirementSets.filter((r) => r.projectId !== project.id);
@@ -131,11 +148,7 @@ export async function generateBlueprintForProject(
     db.data.blueprintSections.push({
       id: uuidv4(),
       blueprintId: blueprint.id,
-      sectionNo: sec.sectionNo,
-      slug: sec.slug,
-      title: sec.title,
-      content: sec.content,
-      summary: sec.summary,
+      ...sec,
       version: blueprint.version,
       createdAt: now,
       updatedAt: now,
@@ -225,14 +238,14 @@ export async function generateBlueprintForProject(
     userId,
     'blueprint.generated',
     'blueprint',
-    `Generated 17-section blueprint v${blueprint.version} for "${project.name}" (confidence ${blueprint.confidenceScore}/100)`,
+    `Generated ${bundle.sections.length}-section blueprint v${blueprint.version} for "${project.name}" (confidence ${blueprint.confidenceScore}/100)`,
     project.id,
   );
   createNotification(
     userId,
     'success',
     'Blueprint ready for review',
-    `"${project.name}" generated with 17 sections, 6 diagrams, ${bundle.adrs.length} ADRs, and full Developer Package.`,
+    `"${project.name}" generated with ${bundle.sections.length} sections, ${bundle.diagrams.length} diagrams, ${bundle.adrs.length} ADRs, and full Developer Package.`,
     `/projects/${project.id}`,
   );
   db.save();
@@ -275,6 +288,17 @@ export function updateBlueprintSection(
 
   if (input.title) section.title = input.title;
   section.content = input.content;
+  if (section.confidenceScore !== undefined) {
+    // Keep structured exports aligned with Markdown edits, including version restores.
+    const [summary, reasoning, design, tradeoffs, notes] = input.content.split(
+      /\n\n### (?:Reasoning|Design|Trade-offs|Implementation notes)\n\n/,
+    );
+    section.summary = summary.slice(0, 500);
+    section.reasoning = reasoning ?? '';
+    section.design = design ?? input.content;
+    section.tradeoffs = tradeoffs ?? '';
+    section.implementationNotes = notes?.split('\n\n**Confidence**')[0] ?? '';
+  }
   if (input.summary) section.summary = input.summary;
   section.version += 1;
   section.updatedAt = now;

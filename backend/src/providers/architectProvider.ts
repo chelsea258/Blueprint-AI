@@ -115,7 +115,7 @@ export function createArchitectProvider(
     ): Promise<ChatGenerationResult> {
       const { a, d } = consultation(input);
       const systemMessages = [
-        { role: 'system' as const, content: SYSTEM_ARCHITECT_PROMPT },
+        { role: 'system' as const, content: SYSTEM_ARCHITECT_PROMPT + (input.generating ? ' Finish with the architecture recommendation. Generation follows automatically. Do not request another decision.' : '') },
         { role: 'user' as const, content: 'Assessment data: ' + context(a) },
       ];
       const result = await transport.complete(
@@ -175,6 +175,7 @@ export function createArchitectProvider(
           },
         ],
         cfg,
+        cfg.signal,
       );
       return applyReview(project, a, res.text);
     },

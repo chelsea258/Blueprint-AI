@@ -6,7 +6,14 @@ import {
   testProviderConnection,
   upsertProviderConfig,
 } from '../services/settings.service.js';
-import { getAIProvider, personalModel, setSessionGeminiKey } from '../providers/registry.js';
+import {
+  getAIProvider,
+  personalModel,
+  personalProviders,
+  personalConnection,
+  setSessionConnection,
+  PROVIDER_CATALOG,
+} from '../providers/registry.js';
 import { BadRequestError } from '../lib/errors.js';
 import { getAdminOverview, setUserSuspension } from '../services/admin.service.js';
 import type { AIProviderType } from '../models/types.js';
@@ -17,26 +24,45 @@ export function setSuspensionHandler(req: Request, res: Response) {
   res.sendStatus(204);
 }
 
-export async function personalGeminiHandler(req: Request, res: Response) {
+export async function personalProviderHandler(req: Request, res: Response) {
   const { userId, sessionId } = req.auth!;
+  const legacy = req.params.provider === undefined;
+  const provider = legacy
+    ? 'GEMINI'
+    : personalProviders.find((p) => p === String(req.params.provider).toUpperCase());
+  if (!provider) throw new BadRequestError('Unsupported personal provider.');
   if (req.method === 'DELETE') {
-    setSessionGeminiKey(userId, sessionId);
+    setSessionConnection(userId, sessionId, provider);
     return res.sendStatus(204);
   }
   const apiKey = typeof req.body?.apiKey === 'string' ? req.body.apiKey.trim() : '';
-  if (!apiKey || apiKey.length > 500) throw new BadRequestError('Enter a valid Gemini API key.');
-  const result = await getAIProvider('GEMINI').testConnection({
-    provider: 'GEMINI', apiKey, model: personalModel,
-  });
+  if (!apiKey || apiKey.length > 500) throw new BadRequestError('Enter a valid API key.');
+  const selected = typeof req.body?.model === 'string' ? req.body.model.trim() : '';
+  const model = legacy
+    ? personalModel
+    : selected || PROVIDER_CATALOG.find((p) => p.type === provider)!.defaultModel;
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,119}$/.test(model) || model.includes(apiKey))
+    throw new BadRequestError('Use a valid model identifier.');
+  const result = await getAIProvider(provider).testConnection({ provider, apiKey, model });
   if (!result.ok) throw new BadRequestError(result.message);
-  setSessionGeminiKey(userId, sessionId, apiKey);
+  setSessionConnection(userId, sessionId, provider, { apiKey, model });
   res.sendStatus(204);
 }
 
 export function listProviderOptionsHandler(req: Request, res: Response) {
   const providers = listProviderConfigs(req.auth!.userId, req.auth!.sessionId).map(
-    ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }) =>
-      ({ type, displayName, isEnabled, requiresApiKey, hasApiKey }),
+    ({ type, displayName, isEnabled, requiresApiKey, hasApiKey, defaultModel }) => {
+      const connection = personalConnection(req.auth!.userId, req.auth!.sessionId, type);
+      return {
+        type,
+        displayName,
+        isEnabled,
+        requiresApiKey,
+        hasApiKey,
+        personalModel: connection?.model,
+        defaultModel: personalProviders.some((p) => p === type) ? defaultModel : undefined,
+      };
+    },
   );
   res.json({ providers });
 }
@@ -57,9 +83,7 @@ export async function testProviderHandler(req: Request, res: Response) {
 }
 
 export function listNotificationsHandler(req: Request, res: Response) {
-  const notifications = db.data.notifications
-    .filter((n) => n.userId === req.auth!.userId)
-    .slice(0, 40);
+  const notifications = db.data.notifications.filter((n) => n.userId === req.auth!.userId).slice(0, 40);
   res.json({
     notifications,
     unreadCount: notifications.filter((n) => !n.isRead).length,

@@ -1,3 +1,4 @@
+import { useProviderChoice } from '@/hooks/useProviderChoice';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -157,14 +158,23 @@ export function SettingsPage() {
     },
   });
 
-  const [geminiKey, setGeminiKey] = useState('');
+  const { options } = useProviderChoice();
+  const [personalType, setPersonalType] = useState<AIProviderType>(user?.preferredProvider === 'OFFLINE' ? 'OPENROUTER' : user?.preferredProvider ?? 'OPENROUTER');
+  const [personalKey, setPersonalKey] = useState('');
+  const [personalModel, setPersonalModel] = useState('');
+  const selected = options.find(p => p.type === personalType);
   const personalAI = useMutation({
-    mutationFn: async (useGemini: boolean) => {
-      await apiRequest('/settings/personal-gemini', useGemini
-        ? { method: 'PUT', body: JSON.stringify({ apiKey: geminiKey.trim() }) }
-        : { method: 'DELETE' });
-      setGeminiKey('');
-      await profileMut.mutateAsync({ preferredProvider: useGemini ? 'GEMINI' : 'OFFLINE' });
+    mutationFn: async (action: 'connect' | 'disconnect' | 'default') => {
+      if (action !== 'default') {
+        await apiRequest('/settings/personal-providers/' + personalType, action === 'connect'
+          ? { method: 'PUT', body: JSON.stringify({ apiKey: personalKey.trim(), model: personalModel.trim() || selected?.personalModel }) }
+          : { method: 'DELETE' });
+        setPersonalKey('');
+        setPersonalModel('');
+      }
+      if (action !== 'disconnect' || user?.preferredProvider === personalType) {
+        await profileMut.mutateAsync({ preferredProvider: action === 'disconnect' ? 'OFFLINE' : personalType });
+      }
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['providers'] }),
   });
@@ -207,7 +217,7 @@ export function SettingsPage() {
 
   const tabs: { id: Tab; label: string; icon: any }[] = [
     { id: 'profile', label: 'Profile', icon: User },
-    { id: 'free-ai', label: 'Free AI', icon: Cpu },
+    { id: 'free-ai', label: 'Personal AI', icon: Cpu },
     { id: 'security', label: 'Security & 2FA', icon: ShieldCheck },
     ...(user?.role === 'ADMIN' ? [{ id: 'providers' as const, label: 'AI Providers', icon: Cpu }] : []),
     { id: 'exports', label: 'Exports', icon: Download },
@@ -428,26 +438,52 @@ export function SettingsPage() {
 
         {tab === 'free-ai' && (
           <Card className="p-6 max-w-2xl space-y-4">
-            <h2 className="font-semibold text-ink">Free AI options</h2>
-            <p className="text-sm text-muted">Offline works without an API key. Choosing it also disconnects your personal Gemini key from this session.</p>
-            <Button variant="secondary" disabled={personalAI.isPending} onClick={() => personalAI.mutate(false)}>
-              Use Offline
-            </Button>
-            <h3 className="font-semibold text-ink">Gemini 3.5 Flash-Lite</h3>
+            <h2 className="font-semibold text-ink">Personal AI</h2>
             <p className="text-sm text-muted">
-              Get a <a className="underline text-primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio key</a> from a free-tier project.
-              Quotas apply. A billing-enabled project can incur charges, including for the connection test.
+              Current default: {options.find(p => p.type === user?.preferredProvider)?.displayName || user?.preferredProvider}.
+              Offline uses no API key. Hosted providers receive your prompts and project context.
+              Connection tests and automatic generation may incur charges.
             </p>
-            <p className="text-sm text-muted">
-              Your key stays in server memory for this sign-in. Reconnect after signing out or a server restart.
-              Gemini sends your prompts and relevant project details to Google.
-            </p>
-            <Input type="password" autoComplete="off" aria-label="Personal Gemini API key"
-              placeholder="Paste your Gemini key" value={geminiKey} onChange={e => setGeminiKey(e.target.value)} />
-            <Button variant="dark" loading={personalAI.isPending} disabled={!geminiKey.trim()}
-              onClick={() => personalAI.mutate(true)}>Test and use Gemini</Button>
+            <label className="block text-sm font-medium" htmlFor="personal-provider">AI provider</label>
+            <select id="personal-provider" className="w-full h-10 px-3 rounded-xl bg-surface border border-border text-sm"
+              value={personalType} disabled={personalAI.isPending}
+              onChange={e => {
+                setPersonalType(e.target.value as AIProviderType);
+                setPersonalKey('');
+                setPersonalModel('');
+                personalAI.reset();
+              }}>
+              {options.map(p => <option key={p.type} value={p.type}>{p.displayName}{p.personalModel ? ' (connected)' : ''}</option>)}
+            </select>
+            {selected?.defaultModel && (
+              <>
+                <p className="text-sm text-muted">
+                  Your key stays in server memory for this sign-in. Reconnect after signing out or a server restart.
+                  {personalType === 'OPENROUTER' && ' The openrouter/free route can use different models. Availability and quotas vary.'}
+                  {personalType === 'GEMINI' && <a className="underline text-primary" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer"> Google AI Studio keys</a>}
+                </p>
+                <label htmlFor="personal-model" className="block text-sm font-medium">Model ID</label>
+                <Input id="personal-model" placeholder={selected.personalModel || selected.defaultModel}
+                  disabled={personalAI.isPending} value={personalModel} onChange={e => setPersonalModel(e.target.value)} />
+                <label htmlFor="personal-key" className="block text-sm font-medium">Personal API key</label>
+                <Input id="personal-key" type="password" autoComplete="off" disabled={personalAI.isPending}
+                  placeholder={'Paste your ' + selected.displayName + ' key'} value={personalKey} onChange={e => setPersonalKey(e.target.value)} />
+                <Button loading={personalAI.isPending && personalAI.variables === 'connect'}
+                  disabled={!personalKey.trim() || personalAI.isPending} onClick={() => personalAI.mutate('connect')}>
+                  Test and use {selected.displayName}
+                </Button>
+              </>
+            )}
+            {selected && !selected.isEnabled && !selected.defaultModel &&
+              <p className="text-sm text-muted">This provider requires a server connection configured by an administrator.</p>}
+            <div className="flex flex-wrap gap-3">
+              {selected?.isEnabled && <Button variant="secondary" disabled={personalAI.isPending || !!personalKey || !!personalModel}
+                onClick={() => personalAI.mutate('default')}>Use {selected.displayName} as default</Button>}
+              {selected?.personalModel && <Button variant="secondary" disabled={personalAI.isPending}
+                onClick={() => personalAI.mutate('disconnect')}>Disconnect {selected.displayName}</Button>}
+            </div>
             {personalAI.error && <p role="alert" className="text-sm text-danger">{personalAI.error.message}</p>}
-            {personalAI.isSuccess && <p role="status">{personalAI.variables ? 'Gemini connected for this session.' : 'Offline selected.'}</p>}
+            {personalAI.isSuccess && <p role="status" className="text-sm">{personalAI.variables === 'disconnect' ? 'Personal key disconnected.' : 'Default provider updated.'}</p>}
           </Card>
         )}
 

@@ -9,7 +9,7 @@ import type { AIProvider, ProviderRuntimeConfig } from './types.js';
 
 const providerMap: Record<AIProviderType, AIProvider> = {
   OFFLINE: offlineRuleEngine,
-  OPENROUTER: createRemoteProvider('OPENROUTER','OpenRouter'),
+  OPENROUTER: createRemoteProvider('OPENROUTER', 'OpenRouter'),
   OPENAI: createRemoteProvider('OPENAI', 'OpenAI'),
   ANTHROPIC: createRemoteProvider('ANTHROPIC', 'Anthropic'),
   GEMINI: createRemoteProvider('GEMINI', 'Google Gemini'),
@@ -30,15 +30,21 @@ export const PROVIDER_CATALOG: {
   {
     type: 'OFFLINE',
     displayName: 'Offline Architect Engine',
-    description: 'Deterministic senior Solution Architect rule engine. Zero API keys required, instant structured reasoning.',
+    description:
+      'Deterministic senior Solution Architect rule engine. Zero API keys required, instant structured reasoning.',
     defaultModel: 'architect-v3',
     requiresApiKey: false,
     supportsBaseUrl: false,
   },
   {
-    type:'OPENROUTER',displayName:'OpenRouter',defaultModel:config.OPENROUTER_MODEL,
-    description:'Free router or a pinned model ID. Review routing and data policies before sending sensitive information.',
-    requiresApiKey:true,supportsBaseUrl:false,defaultBaseUrl:'https://openrouter.ai/api/v1',
+    type: 'OPENROUTER',
+    displayName: 'OpenRouter',
+    defaultModel: config.OPENROUTER_MODEL,
+    description:
+      'Free router or a pinned model ID. Review routing and data policies before sending sensitive information.',
+    requiresApiKey: true,
+    supportsBaseUrl: false,
+    defaultBaseUrl: 'https://openrouter.ai/api/v1',
   },
   {
     type: 'OPENAI',
@@ -101,7 +107,13 @@ export function getAIProvider(type: AIProviderType): AIProvider {
 }
 
 // Personal credentials are scoped to a login session and never serialized to disk.
-const personalKeys = new WeakMap<SessionRecord, string>();
+export const personalProviders = ['GEMINI', 'OPENROUTER', 'OPENAI', 'ANTHROPIC'] as const;
+export type PersonalProvider = (typeof personalProviders)[number];
+const personalKeys = new WeakMap<SessionRecord, Map<AIProviderType, { apiKey: string; model: string }>>();
+export function personalConnection(userId: string, sessionId: string, provider: AIProviderType) {
+  const session = db.data.sessions.find((s) => s.id === sessionId && s.userId === userId && !s.isRevoked);
+  return session && personalKeys.get(session)?.get(provider);
+}
 
 export function revokeSession(session: SessionRecord) {
   personalKeys.delete(session);
@@ -110,22 +122,29 @@ export function revokeSession(session: SessionRecord) {
 
 export const personalModel = 'gemini-3.5-flash-lite';
 
-export function setSessionGeminiKey(userId: string, sessionId: string, key?: string) {
-  const session = db.data.sessions.find(s => s.userId === userId && s.id === sessionId && !s.isRevoked);
+export function setSessionConnection(
+  userId: string,
+  sessionId: string,
+  provider: PersonalProvider,
+  credentials?: { apiKey: string; model: string },
+) {
+  const session = db.data.sessions.find((s) => s.userId === userId && s.id === sessionId && !s.isRevoked);
   if (!session) throw new BadRequestError('Please sign in again.');
-  if (key) personalKeys.set(session, key);
-  else personalKeys.delete(session);
+  const keys = personalKeys.get(session) ?? new Map();
+  if (credentials) keys.set(provider, credentials);
+  else keys.delete(provider);
+  personalKeys.set(session, keys);
 }
 
-export function resolveRuntimeConfig(userId: string, providerType: AIProviderType, sessionId?: string): ProviderRuntimeConfig {
-  if (providerType === 'GEMINI' && sessionId) {
-    const session = db.data.sessions.find(s => s.id === sessionId && s.userId === userId && !s.isRevoked);
-    const key = session && personalKeys.get(session);
-    if (key) return { provider: providerType, apiKey: key, model: personalModel };
-  }
-  const userCfg = db.data.providerConfigs.find(
-    (c) => c.userId === userId && c.provider === providerType,
-  );
+export function resolveRuntimeConfig(
+  userId: string,
+  providerType: AIProviderType,
+  sessionId?: string,
+): ProviderRuntimeConfig {
+  const personal = sessionId && personalConnection(userId, sessionId, providerType);
+  // Personal keys always use the built-in provider endpoint, never an admin override.
+  if (personal) return { provider: providerType, ...personal };
+  const userCfg = db.data.providerConfigs.find((c) => c.userId === userId && c.provider === providerType);
 
   let apiKey: string | null = null;
   if (userCfg?.apiKeyEnc) {
@@ -150,6 +169,9 @@ export function resolveRuntimeConfig(userId: string, providerType: AIProviderTyp
     apiKey,
     baseUrl: (!serverKey && userCfg?.baseUrl) || catalog?.defaultBaseUrl || null,
     model: userCfg?.model || catalog?.defaultModel || null,
-    deploymentName: providerType === 'AZURE_OPENAI' ? userCfg?.deploymentName || config.AZURE_OPENAI_DEPLOYMENT || null : null,
+    deploymentName:
+      providerType === 'AZURE_OPENAI'
+        ? userCfg?.deploymentName || config.AZURE_OPENAI_DEPLOYMENT || null
+        : null,
   };
 }

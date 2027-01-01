@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useProviderChoice } from '@/hooks/useProviderChoice';
+import { MermaidDiagram } from '@/components/MermaidDiagram';
+import { isValidElement, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Editor from '@monaco-editor/react';
@@ -35,12 +37,12 @@ import {
   SecurityView,
   TechStackView,
 } from '@/features/EnginesViews';
-import type { BlueprintWorkspaceData } from '@/types';
+import type { AIProviderType, BlueprintWorkspaceData } from '@/types';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'requirements', label: 'Requirements' },
-  { id: 'sections', label: '17 Sections' },
+  { id: 'sections', label: 'Sections' },
   { id: 'techstack', label: 'Tech Stack' },
   { id: 'database', label: 'Database' },
   { id: 'security', label: 'Security' },
@@ -77,6 +79,7 @@ export function BlueprintWorkspacePage() {
     enabled: Boolean(projectId),
   });
 
+  const { provider, setProvider, options, unavailable } = useProviderChoice(projectId, workspace?.blueprint?.providerUsed);
   const activeSection = workspace?.sections.find((s) => s.sectionNo === activeSectionNo) || workspace?.sections[0];
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export function BlueprintWorkspacePage() {
 
   const regenerateMut = useMutation({
     mutationFn: () => apiRequest<BlueprintWorkspaceData>(`/projects/${projectId}/generate`, {
-      method: 'POST', body: JSON.stringify({ provider: workspace?.blueprint?.providerUsed }),
+      method: 'POST', body: JSON.stringify({ provider }),
     }),
     onError: (err) => addToast({ type: 'error', title: err.message }),
     onSuccess: () => {
@@ -136,7 +139,7 @@ export function BlueprintWorkspacePage() {
     mutationFn: () =>
       apiRequest<{ session: { id: string } }>('/sessions', {
         method: 'POST',
-        body: JSON.stringify({ title: `${workspace?.project.name} Architecture`, projectId }),
+        body: JSON.stringify({ title: `${workspace?.project.name} Architecture`, projectId, provider }),
       }),
     onSuccess: (res) => navigate(`/sessions/${res.session.id}`),
   });
@@ -218,6 +221,17 @@ export function BlueprintWorkspacePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <select aria-label="AI provider for chat and regeneration" value={provider}
+              disabled={regenerateMut.isPending || startSessionMut.isPending}
+              onChange={e => setProvider(e.target.value as AIProviderType)}
+              className="h-8 px-2 rounded-lg text-xs bg-surface border border-border">
+              {options.length ? options.map(p => (
+                <option key={p.type} value={p.type} disabled={!p.isEnabled}>
+                  {p.displayName}{!p.isEnabled ? ' (needs setup)' : ''}
+                </option>
+              )) : <option value={provider}>{provider}</option>}
+            </select>
+            {unavailable && <Link className="text-xs text-primary underline" to="/settings?tab=free-ai">Reconnect provider</Link>}
             <Button variant="secondary" size="sm" loading={startSessionMut.isPending} onClick={() => startSessionMut.mutate()}>
               <MessageSquare className="w-3.5 h-3.5" /> Architecture Chat
             </Button>
@@ -248,7 +262,7 @@ export function BlueprintWorkspacePage() {
                   : 'text-muted hover:text-ink hover:bg-subtle'
               }`}
             >
-              {t.label}
+              {t.id === 'sections' ? workspace.sections.length + ' Sections' : t.label}
             </button>
           ))}
         </div>
@@ -433,7 +447,15 @@ export function BlueprintWorkspacePage() {
 
                   {editorMode === 'preview' ? (
                     <div className="p-6 sm:p-8 bp-prose min-h-[420px]">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{activeSection.content}</ReactMarkdown>
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} components={{
+                        pre: ({ children }) => {
+                          if (isValidElement<{className?: string; children?: string}>(children)
+                            && children.props.className === 'language-mermaid') {
+                            return <MermaidDiagram code={String(children.props.children)} title={activeSection.title} />;
+                          }
+                          return <pre>{children}</pre>;
+                        },
+                      }}>{activeSection.content}</ReactMarkdown>
                     </div>
                   ) : (
                     <div className="h-[560px]">

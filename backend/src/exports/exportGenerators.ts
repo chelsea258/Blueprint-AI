@@ -286,6 +286,10 @@ export async function buildZipExport(bundle: BlueprintExportBundle): Promise<Buf
 
     if (bundle.developerPackage) {
       const pkg = bundle.developerPackage;
+      for(const [name,content] of Object.entries({
+        'database/schema.sql':pkg.databaseSql, 'compose.yaml':pkg.compose,
+        '.github/workflows/ci.yml':pkg.pipeline,'docs/tasks.md':pkg.tasks,
+      })) if(content)archive.append(content,{name:slug+'/'+name});
       archive.append(pkg.readme, { name: `${slug}/README.md` });
       archive.append(pkg.apiContracts, { name: `${slug}/docs/openapi.yaml` });
       archive.append(pkg.databaseSchema, { name: pkg.databaseSchema.startsWith("Logical ") ? `${slug}/database/model.txt` : `${slug}/prisma/schema.prisma` });

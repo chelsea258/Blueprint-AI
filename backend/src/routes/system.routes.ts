@@ -5,7 +5,7 @@ import {
   listNotificationsHandler,
   listProvidersHandler,
   listProviderOptionsHandler,
-  personalGeminiHandler,
+  personalProviderHandler,
   setSuspensionHandler,
   markNotificationsReadHandler,
   testProviderHandler,
@@ -17,8 +17,10 @@ import { upsertProviderConfigSchema } from '../models/validation.js';
 
 export const settingsRouter = Router();
 settingsRouter.use(requireAuth);
-settingsRouter.put('/personal-gemini', personalGeminiHandler);
-settingsRouter.delete('/personal-gemini', personalGeminiHandler);
+settingsRouter.put('/personal-gemini', personalProviderHandler);
+settingsRouter.delete('/personal-gemini', personalProviderHandler);
+settingsRouter.put('/personal-providers/:provider', personalProviderHandler);
+settingsRouter.delete('/personal-providers/:provider', personalProviderHandler);
 settingsRouter.get('/provider-options', listProviderOptionsHandler);
 settingsRouter.use('/providers', requireRole('ADMIN'));
 settingsRouter.get('/providers', listProvidersHandler);

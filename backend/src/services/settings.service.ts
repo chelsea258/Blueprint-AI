@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../lib/dataStore.js';
 import { decryptSecret, encryptSecret, maskApiKey } from '../lib/crypto.js';
-import { PROVIDER_CATALOG, getAIProvider, resolveRuntimeConfig } from '../providers/registry.js';
+import { PROVIDER_CATALOG, getAIProvider, personalConnection, resolveRuntimeConfig } from '../providers/registry.js';
 import type { AIProviderType } from '../models/types.js';
 
 export function listProviderConfigs(userId: string, sessionId?: string) {
@@ -25,7 +25,7 @@ export function listProviderConfigs(userId: string, sessionId?: string) {
     return {
       ...meta,
       isDefault: (user?.preferredProvider || 'OFFLINE') === meta.type,
-      isEnabled: meta.type === 'OFFLINE' || (!localOnly && existing?.isEnabled !== false && (!meta.requiresApiKey || Boolean(runtime.apiKey))),
+      isEnabled: meta.type === 'OFFLINE' || Boolean(sessionId && personalConnection(userId,sessionId,meta.type)) || (!localOnly && existing?.isEnabled !== false && (!meta.requiresApiKey || Boolean(runtime.apiKey))),
       hasApiKey: Boolean(runtime.apiKey),
       maskedApiKey: maskedKey,
       baseUrl: runtime.baseUrl || '',

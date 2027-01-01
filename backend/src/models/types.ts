@@ -179,6 +179,11 @@ export interface RequirementSetRecord {
 }
 
 export interface BlueprintSectionRecord {
+  reasoning?: string;
+  design?: string;
+  tradeoffs?: string;
+  implementationNotes?: string;
+  confidenceScore?: number;
   id: string;
   blueprintId: string;
   sectionNo: number;
@@ -339,7 +344,7 @@ export interface AdrRecord {
 export interface DiagramRecord {
   id: string;
   projectId: string;
-  diagramType: 'flowchart' | 'sequence' | 'erd' | 'deployment' | 'architecture' | 'component';
+  diagramType: 'flowchart' | 'sequence' | 'erd' | 'deployment' | 'architecture' | 'component' | 'context' | 'level1' | 'level2' | 'state' | 'classes' | 'api' | 'auth' | 'infra';
   title: string;
   description: string;
   mermaidCode: string;
@@ -350,6 +355,10 @@ export interface DiagramRecord {
 export interface DeveloperPackageRecord {
   id: string;
   projectId: string;
+  databaseSql?: string;
+  compose?: string;
+  pipeline?: string;
+  tasks?: string;
   folderStructure: string;
   apiContracts: string;
   databaseSchema: string;
